@@ -235,14 +235,52 @@ object LocalSuggestionEngine {
         ).mapKeys { (key, _) -> normalize(key, false) }
     }
 
+    // Two-word context patterns improve predictions beyond a single previous token.
+    private val normalizedEnglishContextPhrases by lazy {
+        mapOf(
+            "how are" to listOf("you"),
+            "thank you" to listOf("for"),
+            "good morning" to listOf("everyone", "to"),
+            "i am" to listOf("ready", "here", "happy"),
+            "i need" to listOf("help", "to"),
+            "do you" to listOf("want", "need", "think", "know"),
+            "are you" to listOf("ready", "okay", "sure"),
+            "can you" to listOf("help", "please", "send"),
+            "would you" to listOf("like", "please", "mind"),
+            "see you" to listOf("soon", "tomorrow", "again")
+        ).mapKeys { (key, _) -> key.split(" ").joinToString(" ") { normalize(it, true) } }
+    }
+    private val normalizedArabicContextPhrases by lazy {
+        mapOf(
+            "كيف حالك" to listOf("اليوم", "الآن"),
+            "السلام عليكم" to listOf("ورحمة", "أهلا"),
+            "صباح الخير" to listOf("جميعا", "عليك"),
+            "مساء الخير" to listOf("جميعا", "عليك"),
+            "هل يمكن" to listOf("أن", "مساعدتي"),
+            "أنا أريد" to listOf("أن", "شراء", "معرفة"),
+            "إن شاء" to listOf("الله"),
+            "الحمد لله" to listOf("دائما", "على")
+        ).mapKeys { (key, _) -> key.split(" ").joinToString(" ") { normalize(it, false) } }
+    }
+
     fun nextWords(context: String, english: Boolean): List<String> {
         val previous = context.trimEnd()
             .takeLastWhile { !it.isWhitespace() }
             .trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\'', '(', ')', '[', ']')
         if (previous.isEmpty()) return emptyList()
         val key = normalize(previous, english)
+        val words = context.trimEnd()
+            .split(Regex("\\s+"))
+            .takeLast(2)
+            .map { token -> token.trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\\'', '(', ')', '[', ']') }
+            .filter { it.isNotBlank() }
+            .map { normalize(it, english) }
+        val contextKey = words.joinToString(" ")
+        val contextual = if (english) normalizedEnglishContextPhrases[contextKey]
+            else normalizedArabicContextPhrases[contextKey]
         val phrases = if (english) normalizedEnglishPhrases else normalizedArabicPhrases
-        return phrases[key].orEmpty().distinctBy { normalize(it, english) }
+        return (contextual ?: phrases[key].orEmpty())
+            .distinctBy { normalize(it, english) }
     }
 
     fun correct(word: String, english: Boolean): String? {

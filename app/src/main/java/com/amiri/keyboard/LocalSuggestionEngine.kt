@@ -40,7 +40,11 @@ object LocalSuggestionEngine {
         "adn" to "and", "taht" to "that", "dont" to "don't",
         "doesnt" to "doesn't", "im" to "I'm", "i" to "I",
         "wierd" to "weird", "becuase" to "because", "freind" to "friend",
-        "seperate" to "separate", "definately" to "definitely"
+        "seperate" to "separate", "definately" to "definitely",
+        "becouse" to "because", "untill" to "until", "occured" to "occurred",
+        " goverment" to "government", "wich" to "which", "thats" to "that's",
+        "youre" to "you're", "couldnt" to "couldn't", "wont" to "won't",
+        "cant" to "can't", "doesnt" to "doesn't", "shouldnt" to "shouldn't"
     )
 
     private val arabicCorrections = mapOf(
@@ -113,8 +117,19 @@ object LocalSuggestionEngine {
 
     fun correct(word: String, english: Boolean): String? {
         if (word.isBlank()) return null
-        return if (english) englishCorrections[word.lowercase()]
-        else arabicCorrections[word]
+        if (!english) {
+            val normalized = normalize(word, false)
+            return arabicCorrections.entries.firstOrNull {
+                normalize(it.key, false) == normalized
+            }?.value
+        }
+        val replacement = englishCorrections[word.lowercase()] ?: return null
+        return when {
+            word.all { !it.isLetter() || it.isUpperCase() } -> replacement.uppercase()
+            word.firstOrNull()?.isUpperCase() == true ->
+                replacement.replaceFirstChar { it.uppercase() }
+            else -> replacement
+        }
     }
 
     private fun normalize(value: String, english: Boolean): String {

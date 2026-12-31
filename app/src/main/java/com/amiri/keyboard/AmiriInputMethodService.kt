@@ -66,10 +66,16 @@ class AmiriInputMethodService : InputMethodService() {
         loadPreferences()
         val inputType = info?.inputType ?: 0
         val variation = inputType and InputType.TYPE_MASK_VARIATION
-        sensitiveInput = (inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT &&
-            variation in setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD,
+        val inputClass = inputType and InputType.TYPE_MASK_CLASS
+        sensitiveInput = inputClass != InputType.TYPE_CLASS_TEXT ||
+            variation in setOf(
+                InputType.TYPE_TEXT_VARIATION_PASSWORD,
                 InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
+                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_URI
+            )
         updateAutoCapitalization()
         keyboard?.let { refreshKeyboard(it) }
     }
@@ -312,9 +318,9 @@ class AmiriInputMethodService : InputMethodService() {
         if (root.childCount <= 1) return
         val row = root.getChildAt(1) as? LinearLayout ?: return
         row.removeAllViews()
-        LocalSuggestionEngine.suggest(currentWord(), english).take(3).forEach { word ->
+        LocalSuggestionEngine.suggest(currentWord(), english, if (sensitiveInput) emptySet() else learnedWords()).take(3).forEach { word ->
             val item = TextView(this).apply {
-                text = word; textSize = 16f; gravity = Gravity.CENTER; setTextColor(ink)
+                text = word; textSize = 16f; gravity = Gravity.CENTER; typeface = keyTypeface; setTextColor(ink)
                 setOnClickListener { chooseSuggestion(word, root) }
             }
             row.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))

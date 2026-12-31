@@ -40,7 +40,7 @@ object LocalSuggestionEngine {
         "adn" to "and", "taht" to "that", "dont" to "don't",
         "doesnt" to "doesn't", "im" to "I'm", "i" to "I",
         "wierd" to "weird", "becuase" to "because", "freind" to "friend",
-        " seperate" to "separate", "definately" to "definitely"
+        "seperate" to "separate", "definately" to "definitely"
     )
 
     private val arabicCorrections = mapOf(

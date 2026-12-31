@@ -54,6 +54,16 @@ class AmiriInputMethodService : InputMethodService() {
         val fontFile = when (prefs.getString("font", "Amiri")) {
             "Noto Naskh Arabic" -> "fonts/NotoNaskhArabic.ttf"
             "Noto Sans Arabic" -> "fonts/NotoSansArabic.ttf"
+            "Cairo" -> "fonts/Cairo.ttf"
+            "Tajawal" -> "fonts/Tajawal.ttf"
+            "IBM Plex Sans Arabic" -> "fonts/IBMPlexSansArabic.ttf"
+            "Alexandria" -> "fonts/Alexandria.ttf"
+            "Readex Pro" -> "fonts/ReadexPro.ttf"
+            "Almarai" -> "fonts/Almarai.ttf"
+            "Rubik" -> "fonts/Rubik.ttf"
+            "Changa" -> "fonts/Changa.ttf"
+            "El Messiri" -> "fonts/ElMessiri.ttf"
+            "Mada" -> "fonts/Mada.ttf"
             "Lato" -> "fonts/Lato.ttf"
             else -> "fonts/Amiri-Regular.ttf"
         }

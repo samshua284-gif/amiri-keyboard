@@ -38,7 +38,11 @@ class MainActivity : Activity() {
         pad.addView(title)
         pad.addView(desc)
         addSection(pad, "الخط")
-        addSpinner(pad, listOf("Amiri", "Noto Naskh Arabic", "Noto Sans Arabic", "Lato"), "font")
+        addSpinner(pad, listOf(
+            "Amiri", "Noto Naskh Arabic", "Noto Sans Arabic",
+            "Cairo", "Tajawal", "IBM Plex Sans Arabic", "Alexandria",
+            "Readex Pro", "Almarai", "Rubik", "Changa", "El Messiri", "Mada", "Lato"
+        ), "font")
         addSection(pad, "المظهر")
         addSpinner(pad, listOf("Olive", "Midnight", "Ocean", "Rose"), "theme")
         addSection(pad, "ارتفاع المفاتيح")

@@ -45,7 +45,8 @@ class MainActivity : Activity() {
             "Readex Pro", "Almarai", "Rubik", "Changa", "El Messiri", "Mada", "Scheherazade New", "Aref Ruqaa", "Playfair Display", "Lora Italic", "Lato"
         ), "font")
         addSection(pad, "المظهر")
-        addSpinner(pad, listOf("Olive", "Midnight", "Ocean", "Rose"), "theme")
+        addSpinner(pad, listOf("Vintage", "Olive", "Midnight", "Ocean", "Rose"), "theme")
+        addPreferenceSwitch(pad, "إظهار زر ورموز الإيموجي", "hide_emoji", false, invert = true)
         addSection(pad, "ارتفاع المفاتيح")
         val heightLabel = TextView(this).apply {
             setTextColor(0xFFF5F0E6.toInt())
@@ -157,14 +158,14 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun addPreferenceSwitch(parent: LinearLayout, label: String, key: String, defaultValue: Boolean) {
+    private fun addPreferenceSwitch(parent: LinearLayout, label: String, key: String, defaultValue: Boolean, invert: Boolean = false) {
         val toggle = Switch(this).apply {
             text = label
             textSize = 16f
             setTextColor(0xFFF5F0E6.toInt())
-            isChecked = prefs.getBoolean(key, defaultValue)
+            isChecked = if (invert) !prefs.getBoolean(key, defaultValue) else prefs.getBoolean(key, defaultValue)
             setOnCheckedChangeListener { _, checked ->
-                prefs.edit().putBoolean(key, checked).apply()
+                prefs.edit().putBoolean(key, if (invert) !checked else checked).apply()
             }
         }
         parent.addView(toggle)

@@ -25,6 +25,7 @@ class AmiriInputMethodService : InputMethodService() {
     private var english = false
     private var shifted = false
     private var symbols = false
+    private var emojiMode = false
     private var keyboard: LinearLayout? = null
     private var keyTypeface: Typeface = Typeface.SERIF
     private var ink = Color.rgb(35, 33, 29)
@@ -157,7 +158,12 @@ class AmiriInputMethodService : InputMethodService() {
         } catch (_: Exception) {
             Typeface.SERIF
         }
-        when (prefs.getString("theme", "Olive")) {
+        when (prefs.getString("theme", "Vintage")) {
+            "Vintage" -> {
+                ink = Color.rgb(238, 229, 207); keyText = Color.rgb(53, 42, 31)
+                panel = Color.rgb(66, 48, 34); accent = Color.rgb(190, 139, 76)
+                special = Color.rgb(91, 61, 39)
+            }
             "Midnight" -> {
                 ink = Color.rgb(29, 34, 43); keyText = Color.rgb(244, 246, 250)
                 panel = Color.rgb(49, 57, 70); accent = Color.rgb(132, 180, 231)
@@ -199,7 +205,10 @@ class AmiriInputMethodService : InputMethodService() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        addTool(toolbar, "⋯") { symbols = !symbols; refreshKeyboard(root) }
+        addTool(toolbar, "⋯") { symbols = !symbols; emojiMode = false; refreshKeyboard(root) }
+        if (!getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).getBoolean("hide_emoji", false)) {
+            addTool(toolbar, "☺") { emojiMode = !emojiMode; refreshKeyboard(root) }
+        }
         addTool(toolbar, "⚙") {
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
@@ -209,8 +218,19 @@ class AmiriInputMethodService : InputMethodService() {
         addTool(toolbar, "🌐") { english = !english; symbols = false; shifted = false; updateAutoCapitalization(); refreshKeyboard(root) }
         root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(38)))
         addSuggestionRow(root)
+        if (emojiMode && !getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).getBoolean("hide_emoji", false)) {
+            val emojiRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+            listOf("😀", "😂", "🥰", "😍", "😊", "😭", "👍", "❤️", "🙏", "🔥").forEach { emoji ->
+                val item = TextView(this).apply {
+                    text = emoji; textSize = 23f; gravity = Gravity.CENTER
+                    setOnClickListener { currentInputConnection?.commitText(emoji, 1) }
+                }
+                emojiRow.addView(item, LinearLayout.LayoutParams(0, dp(42), 1f))
+            }
+            root.addView(emojiRow, LinearLayout.LayoutParams(-1, dp(42)))
+        }
 
-        if (!symbols) {
+        if (!symbols && !emojiMode) {
             val numberRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
@@ -230,6 +250,8 @@ class AmiriInputMethodService : InputMethodService() {
             }
             root.addView(numberRow, LinearLayout.LayoutParams(-1, dp(keyHeight - 3)))
         }
+
+        if (emojiMode) return
 
         val rows = when {
             symbols -> symbolRows()
@@ -316,7 +338,8 @@ class AmiriInputMethodService : InputMethodService() {
         textSize = if (label.length > 1) 15f else 22f
         typeface = keyTypeface
         setTextColor(if (isSpecial) accent else keyText)
-        background = rounded(if (isSpecial) special else ink, 9)
+        background = rounded(if (isSpecial) special else ink, 5)
+        elevation = dp(2).toFloat()
         stateListAnimator = null
         minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
         setPadding(0, 0, 0, 0)

@@ -84,7 +84,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     private fun learnedContextNextWords(context: String): List<String> {
         if (sensitiveInput || !suggestionsEnabled()) return emptyList()
         val tokens = context.trimEnd().split(Regex("\\s+"))
-            .map { it.trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\\'', '(', ')', '[', ']') }
+            .map { it.trim { ch -> ch in ".,،!?؟;:\"'()[]" } }
             .filter { it.isNotBlank() }
             .takeLast(2)
             .map { LocalSuggestionEngine.normalizeForLearning(it, english) }

@@ -76,6 +76,10 @@ class MainActivity : Activity() {
             }
         }
         pad.addView(vibrationSwitch)
+        addSection(pad, "الاقتراحات والتصحيح")
+        addPreferenceSwitch(pad, "إظهار اقتراحات الكلمات", "suggestions_enabled", true)
+        addPreferenceSwitch(pad, "التصحيح الإملائي التلقائي", "autocorrect_enabled", true)
+        addPreferenceSwitch(pad, "التعلّم المحلي للكلمات", "learning_enabled", true)
         addSection(pad, "تنسيق النص اللاتيني")
         val unicodeStyleSwitch = Switch(this).apply {
             text = "زخرفة Unicode للحروف اللاتينية"
@@ -124,6 +128,19 @@ class MainActivity : Activity() {
             setTextColor(0xFFE8B577.toInt())
             setPadding(0, dp(16), 0, dp(6))
         })
+    }
+
+    private fun addPreferenceSwitch(parent: LinearLayout, label: String, key: String, defaultValue: Boolean) {
+        val toggle = Switch(this).apply {
+            text = label
+            textSize = 16f
+            setTextColor(0xFFF5F0E6.toInt())
+            isChecked = prefs.getBoolean(key, defaultValue)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean(key, checked).apply()
+            }
+        }
+        parent.addView(toggle)
     }
 
     private fun addSpinner(parent: LinearLayout, options: List<String>, key: String) {

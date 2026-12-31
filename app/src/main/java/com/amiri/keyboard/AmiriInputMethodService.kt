@@ -37,7 +37,17 @@ class AmiriInputMethodService : InputMethodService() {
     private var unicodeLatinStyle = false
     private var sensitiveInput = false
 
+    private fun suggestionsEnabled() = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
+        .getBoolean("suggestions_enabled", true)
+
+    private fun autoCorrectionEnabled() = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
+        .getBoolean("autocorrect_enabled", true)
+
+    private fun learningEnabled() = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
+        .getBoolean("learning_enabled", true)
+
     private fun learnedWords(): Set<String> {
+        if (!learningEnabled()) return emptySet()
         val key = if (english) "learned_english_words" else "learned_arabic_words"
         return getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
             .getStringSet(key, emptySet())?.toSet() ?: emptySet()
@@ -48,7 +58,7 @@ class AmiriInputMethodService : InputMethodService() {
             .trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\'', '(', ')', '[', ']')
 
     private fun learnedNextWords(previousWord: String): List<String> {
-        if (sensitiveInput || previousWord.isBlank()) return emptyList()
+        if (sensitiveInput || !suggestionsEnabled() || previousWord.isBlank()) return emptyList()
         val normalizedPrevious = previousWord.lowercase()
             .trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\'', '(', ')', '[', ']')
         if (normalizedPrevious.isBlank()) return emptyList()
@@ -63,7 +73,7 @@ class AmiriInputMethodService : InputMethodService() {
     }
 
     private fun rememberTransition(word: String) {
-        if (sensitiveInput || word.isBlank()) return
+        if (sensitiveInput || !learningEnabled() || word.isBlank()) return
         val before = currentInputConnection?.getTextBeforeCursor(120, 0)?.toString().orEmpty()
         val previous = before.dropLast(word.length).trimEnd()
             .takeLastWhile { !it.isWhitespace() }
@@ -75,7 +85,7 @@ class AmiriInputMethodService : InputMethodService() {
     }
 
     private fun rememberWord(word: String) {
-        if (sensitiveInput || word.length !in 2..32) return
+        if (sensitiveInput || !learningEnabled() || word.length !in 2..32) return
         if (word.any { it.isDigit() || it.isWhitespace() }) return
         val key = if (english) "learned_english_words" else "learned_arabic_words"
         val prefs = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
@@ -357,7 +367,7 @@ class AmiriInputMethodService : InputMethodService() {
     private fun addSuggestionRow(root: LinearLayout) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         val word = currentWord()
-        val suggestions = if (sensitiveInput) emptyList() else if (word.isEmpty())
+        val suggestions = if (sensitiveInput || !suggestionsEnabled()) emptyList() else if (word.isEmpty())
             run {
                 val context = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()
                 val previous = previousContextWord(context)
@@ -426,7 +436,7 @@ class AmiriInputMethodService : InputMethodService() {
         }
         val word = currentWord()
         if (word.isNotEmpty()) rememberTransition(word)
-        val corrected = if (sensitiveInput) null else LocalSuggestionEngine.correct(word, english)
+        val corrected = if (sensitiveInput || !autoCorrectionEnabled()) null else LocalSuggestionEngine.correct(word, english)
         if (word.isNotEmpty() && corrected != null) {
             ic.deleteSurroundingText(word.length, 0)
             ic.commitText(formatLatin(corrected), 1)
@@ -451,7 +461,7 @@ class AmiriInputMethodService : InputMethodService() {
         if (word.isNotEmpty()) {
             if (!sensitiveInput) {
                 rememberTransition(word)
-                val corrected = LocalSuggestionEngine.correct(word, english)
+                val corrected = if (autoCorrectionEnabled()) LocalSuggestionEngine.correct(word, english) else null
                 if (corrected != null) output = corrected
                 rememberWord(output)
             }

@@ -304,11 +304,10 @@ class AmiriInputMethodService : InputMethodService() {
     private fun commitSpace(root: LinearLayout) {
         val ic = currentInputConnection ?: return
         val word = currentWord()
-        LocalSuggestionEngine.correct(word, english)?.let { corrected ->
-            if (word.isNotEmpty()) {
-                ic.deleteSurroundingText(word.length, 0)
-                ic.commitText(formatLatin(corrected), 1)
-            }
+        val corrected = LocalSuggestionEngine.correct(word, english)
+        if (word.isNotEmpty() && corrected != null) {
+            ic.deleteSurroundingText(word.length, 0)
+            ic.commitText(formatLatin(corrected), 1)
         } else if (word.isNotEmpty() && unicodeLatinStyle) {
             ic.deleteSurroundingText(word.length, 0)
             ic.commitText(formatLatin(word), 1)

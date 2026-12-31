@@ -81,29 +81,66 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             .toList()
     }
 
+    private fun learnedContextNextWords(context: String): List<String> {
+        if (sensitiveInput || !suggestionsEnabled()) return emptyList()
+        val tokens = context.trimEnd().split(Regex("\\s+"))
+            .map { it.trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\\'', '(', ')', '[', ']') }
+            .filter { it.isNotBlank() }
+            .takeLast(2)
+            .map { LocalSuggestionEngine.normalizeForLearning(it, english) }
+        if (tokens.size != 2 || tokens.any { it.isBlank() }) return emptyList()
+        val prefix = "next3_${if (english) "en" else "ar"}_"
+        val contextKey = tokens.joinToString("__")
+        return getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).all.entries.asSequence()
+            .filter { it.key.startsWith(prefix) && (it.value as? Int ?: 0) > 0 }
+            .filter { it.key.removePrefix(prefix).substringBeforeLast("__", "") == contextKey }
+            .sortedByDescending { it.value as Int }
+            .map { it.key.removePrefix(prefix).substringAfterLast("__") }
+            .distinctBy { LocalSuggestionEngine.normalizeForLearning(it, english) }
+            .take(3)
+            .toList()
+    }
+
     private fun rememberTransition(word: String) {
         if (sensitiveInput || !learningEnabled() || word.isBlank()) return
         val before = currentInputConnection?.getTextBeforeCursor(120, 0)?.toString().orEmpty()
-        val previous = before.dropLast(word.length).trimEnd()
-            .takeLastWhile { !it.isWhitespace() }
-            .trim('.', ',', '،', '!', '?', '؟', ';', ':')
+        val completed = before.dropLast(word.length).trimEnd()
+        val tokens = completed.split(Regex("\\s+"))
+            .map { it.trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\\'', '(', ')', '[', ']') }
+            .filter { it.isNotBlank() }
+        val previous = tokens.lastOrNull().orEmpty()
         if (previous.isBlank() || previous.length > 32 || word.length > 32) return
         val prefs = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
         val previousKey = LocalSuggestionEngine.normalizeForLearning(previous, english)
         val wordKey = LocalSuggestionEngine.normalizeForLearning(word, english)
         if (previousKey.isBlank() || wordKey.isBlank()) return
-        val prefix = "next_${if (english) "en" else "ar"}_"
-        val key = "${prefix}${previousKey}_${wordKey}"
-        val transitions = prefs.all.entries.filter { it.key.startsWith(prefix) }
-        val editor = prefs.edit().putInt(key, (prefs.getInt(key, 0) + 1).coerceAtMost(1000))
-        // Keep local next-word learning bounded so long-term use cannot grow preferences forever.
-        val overflow = (transitions.size + if (key in prefs.all) 0 else 1) - 800
+        val language = if (english) "en" else "ar"
+        val pairPrefix = "next_${language}_"
+        val pairKey = "${pairPrefix}${previousKey}_${wordKey}"
+        val editor = prefs.edit()
+            .putInt(pairKey, (prefs.getInt(pairKey, 0) + 1).coerceAtMost(1000))
+        // Learn a two-word context as well as the legacy one-word transition.
+        val prior = tokens.dropLast(1).lastOrNull().orEmpty()
+        if (prior.isNotBlank() && prior.length <= 32) {
+            val priorKey = LocalSuggestionEngine.normalizeForLearning(prior, english)
+            if (priorKey.isNotBlank()) {
+                val contextPrefix = "next3_${language}_"
+                val contextKey = "${contextPrefix}${priorKey}__${previousKey}__${wordKey}"
+                editor.putInt(contextKey, (prefs.getInt(contextKey, 0) + 1).coerceAtMost(1000))
+            }
+        }
+        // Bound both learned transition stores together to 800 entries.
+        val learned = prefs.all.entries.filter {
+            it.key.startsWith("next_${language}_") || it.key.startsWith("next3_${language}_")
+        }
+        val newKeys = listOf(pairKey) + if (prior.isNotBlank()) {
+            listOf("next3_${language}_${LocalSuggestionEngine.normalizeForLearning(prior, english)}__${previousKey}__${wordKey}")
+        } else emptyList()
+        val overflow = learned.size + newKeys.count { it !in prefs.all } - 800
         if (overflow > 0) {
-            transitions.asSequence()
-                .filter { it.key != key }
+            learned.asSequence().filter { it.key !in newKeys }
                 .sortedBy { it.value as? Int ?: 0 }
-                .take(overflow)
-                .forEach { editor.remove(it.key) }
+                .take(overflow).forEach { editor.remove(it.key) }
         }
         editor.apply()
     }
@@ -536,7 +573,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             run {
                 val context = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()
                 val previous = previousContextWord(context)
-                (learnedNextWords(previous) + LocalSuggestionEngine.nextWords(context, english)).distinct()
+                (learnedContextNextWords(context) + learnedNextWords(previous) + LocalSuggestionEngine.nextWords(context, english)).distinct()
             }
         else LocalSuggestionEngine.suggest(word, english, learnedWords())
         suggestions.take(3).forEach { word ->

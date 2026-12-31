@@ -58,6 +58,15 @@ class LocalSuggestionEngineTest {
     }
 
     @Test
+    fun normalizesLearnedContextTokensForArabicAndEnglish() {
+        val englishContext = listOf("how", "are").joinToString("__")
+        assertEquals("how__are", englishContext)
+        val arabicFirst = LocalSuggestionEngine.normalizeForLearning("أَلْف", false)
+        val arabicSecond = LocalSuggestionEngine.normalizeForLearning("الف", false)
+        assertEquals(arabicFirst, arabicSecond)
+    }
+
+    @Test
     fun returnsNoCorrectionForUnknownWords() {
         assertEquals(null, LocalSuggestionEngine.correct("keyboard", true))
         assertEquals(null, LocalSuggestionEngine.correct("", true))

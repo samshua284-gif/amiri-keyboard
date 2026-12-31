@@ -113,6 +113,18 @@ object LocalSuggestionEngine {
 
     private data class Candidate(val display: String, val normalized: String, val learned: Boolean)
 
+    // Built-in dictionaries are immutable, so normalize them once rather than on every keypress.
+    private val normalizedEnglishWords by lazy {
+        englishWords.mapNotNull { word ->
+            normalize(word, true).takeIf { it.isNotEmpty() }?.let { it to word }
+        }
+    }
+    private val normalizedArabicWords by lazy {
+        arabicWords.mapNotNull { word ->
+            normalize(word, false).takeIf { it.isNotEmpty() }?.let { it to word }
+        }
+    }
+
     fun suggest(prefix: String, english: Boolean, learnedWords: Set<String> = emptySet()): List<String> {
         if (prefix.length < 2) return emptyList()
         val key = normalize(prefix, english)
@@ -121,13 +133,15 @@ object LocalSuggestionEngine {
         // Normalize each candidate once and collapse equivalent spellings before ranking.
         // Learned forms win ties, while the original spelling is preserved for display.
         val learnedKeys = learnedWords.mapTo(HashSet()) { normalize(it, english) }
-        val builtInWords = if (english) englishWords else arabicWords
+        val builtInCandidates = if (english) normalizedEnglishWords else normalizedArabicWords
         val candidates = LinkedHashMap<String, String>()
-        (learnedWords + builtInWords).forEach { candidate ->
-            val normalized = normalize(candidate, english)
-            if (normalized.isNotEmpty() && normalized != key && normalized !in candidates) {
-                candidates[normalized] = candidate
-            }
+        builtInCandidates.forEach { (normalized, display) ->
+            if (normalized != key) candidates[normalized] = display
+        }
+        // A learned spelling replaces an equivalent built-in display form without duplicating it.
+        learnedWords.forEach { display ->
+            val normalized = normalize(display, english)
+            if (normalized.isNotEmpty() && normalized != key) candidates[normalized] = display
         }
         val ranked = candidates.entries.map { (normalized, display) ->
             Candidate(display, normalized, normalized in learnedKeys)

@@ -102,12 +102,16 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     override fun onCreate() {
         super.onCreate()
         loadPreferences()
-        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).addPrimaryClipChangedListener(this)
     }
 
     override fun onDestroy() {
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(this)
         super.onDestroy()
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(this)
+        super.onFinishInputView(finishingInput)
     }
 
     override fun onPrimaryClipChanged() {
@@ -123,8 +127,8 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         val raw = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
             .getString("clipboard_history", "").orEmpty()
         if (raw.isBlank()) return emptyList()
-        if (raw.startsWith("v2\\n")) {
-            return raw.removePrefix("v2\\n").split('\n').mapNotNull { encoded ->
+        if (raw.startsWith("v2\n")) {
+            return raw.removePrefix("v2\n").split('\n').mapNotNull { encoded ->
                 try {
                     String(Base64.decode(encoded, Base64.NO_WRAP), Charsets.UTF_8)
                 } catch (_: IllegalArgumentException) {
@@ -141,7 +145,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             Base64.encodeToString(it.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         }
         getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).edit()
-            .putString("clipboard_history", "v2\\n" + encoded.joinToString("\\n")).apply()
+            .putString("clipboard_history", "v2\n" + encoded.joinToString("\n")).apply()
     }
 
     private fun saveClipboardEntry(value: String) {
@@ -167,6 +171,9 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                 InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
                 InputType.TYPE_TEXT_VARIATION_URI
             )
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.removePrimaryClipChangedListener(this)
+        if (!sensitiveInput) clipboard.addPrimaryClipChangedListener(this)
         updateAutoCapitalization()
         keyboard?.let { refreshKeyboard(it) }
     }

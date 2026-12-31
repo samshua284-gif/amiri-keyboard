@@ -40,6 +40,24 @@ class LocalSuggestionEngineTest {
     }
 
     @Test
+    fun prefersTwoWordEnglishContextOverSingleWordFallback() {
+        assertEquals(listOf("you"), LocalSuggestionEngine.nextWords("how are ", true))
+        assertEquals(listOf("for"), LocalSuggestionEngine.nextWords("thank you ", true))
+    }
+
+    @Test
+    fun predictsArabicFromTwoWordContextWithPunctuation() {
+        assertTrue(LocalSuggestionEngine.nextWords("كيف، حالك ", false).contains("اليوم"))
+        assertTrue(LocalSuggestionEngine.nextWords("الحمد لله ", false).contains("دائما"))
+    }
+
+    @Test
+    fun handlesContextWithoutTrailingSpaceAndIgnoresEmptyTokens() {
+        assertEquals(listOf("morning", "day", "evening"), LocalSuggestionEngine.nextWords("good", true))
+        assertTrue(LocalSuggestionEngine.nextWords("   ", true).isEmpty())
+    }
+
+    @Test
     fun returnsNoCorrectionForUnknownWords() {
         assertEquals(null, LocalSuggestionEngine.correct("keyboard", true))
         assertEquals(null, LocalSuggestionEngine.correct("", true))

@@ -21,7 +21,25 @@ object LocalSuggestionEngine {
         when where which while who why will with without word work world would write year you
         your hello morning evening thank thanks today tomorrow yesterday keyboard beautiful
         please sorry welcome friend family computer phone application settings language Arabic
-        English typing smart suggestion correction
+        English typing smart suggestion correction common language text message messages writing writer reading reader
+        keyboard mobile device screen touch typing type word words sentence sentences paragraph letter letters
+        number numbers date time hour minute second afternoon tonight weekend weekday month months week weeks
+        people person woman women men child children family friends colleague customer user users house room
+        kitchen office job student teacher class book paper table chair door window water food coffee tea breakfast
+        lunch dinner happy happiness sad angry excited tired busy ready available possible impossible important
+        beautiful better best worse worst easy easier difficult simple complex clear correct spelling grammar
+        punctuation computer laptop tablet android internet website browser email account password security privacy
+        settings option options feature features update download install application software system service support
+        question answer problem solution idea project plan task start finish complete continue change improve create
+        design developer development test result success failure error warning information example explanation
+        understand remember search find choose select open close save delete remove share send receive buy sell pay
+        price money order delivery address location country city street road map travel trip journey visit arrive
+        return drive car bus train flight airport hotel restaurant shop store market health exercise sport music
+        movie game photo picture video image file folder document backup restore sync offline online connection
+        network signal battery charging power light dark color favorite greeting welcome goodbye congratulations
+        because although while however therefore maybe really quite very always usually sometimes never often
+        already again together another different same several enough little few first third next previous current
+        latest young early late soon later everywhere somewhere anywhere inside outside above below between around
     """.trimIndent().split(Regex("\\s+")).map { it.lowercase() }.distinct()
 
     private val arabicWords = listOf(
@@ -39,7 +57,22 @@ object LocalSuggestionEngine {
         "معلومات","رسالة","صورة","ملف","رابط","إنترنت","اتصال","إعدادات","خصوصية","حفظ","تحديث",
         "تحميل","تنزيل","بحث","اختيار","استخدام","تجربة","مساعدة","ملاحظة","ممتازة","رائع",
         "السلام عليكم ورحمة الله","وعليكم السلام","صباح الخير","مساء الخير","كيف يمكنني","هل يمكنك",
-        "من فضلك","شكرا جزيلا","شكراً جزيلاً","أنا أريد","أريد أن","أحتاج إلى","لا مشكلة"
+        "من فضلك","شكرا جزيلا","شكراً جزيلاً","أنا أريد","أريد أن","أحتاج إلى","لا مشكلة",
+        "لغة","لغات","مستخدم","مستخدمون","مستخدمين","مطور","مطورون","معلوماتك","بيانات","بياناتك",
+        "أمان","آمن","آمنة","حماية","كلمة","كلمات","جملة","جمل","فقرة","حروف","أرقام","تاريخ",
+        "ساعة","دقيقة","ثانية","أسبوع","شهر","سنة","سنوات","عائلة","صديق","أصدقاء","زميل","زملاء",
+        "عميل","عملاء","طالب","طلاب","معلم","معلمون","مدير","موظف","شركة","شركات","مدينة","قرية",
+        "دولة","بلد","شارع","منزل","غرفة","مكتب","مطبخ","باب","نافذة","طاولة","كرسي","جامعة",
+        "مستشفى","مطار","محطة","سيارات","حافلة","قطار","طائرة","فندق","مطعم","متجر","سوق","خريطة",
+        "سفر","رحلة","زيارة","وصول","عودة","قهوة","شاي","فطور","غداء","عشاء","صحة","رياضة","تمرين",
+        "موسيقى","فيلم","لعبة","ألعاب","فيديو","صور","ملفات","مجلد","مستند","مستندات","نسخة","نسخ",
+        "لصق","حذف","إرسال","استقبال","مشاركة","رفع","تثبيت","اتصال","شبكة","موقع","متصفح","حساب",
+        "بطارية","شحن","طاقة","إضاءة","ألوان","خيار","خيارات","ميزة","ميزات","دعم","سؤال","أسئلة",
+        "إجابة","إجابات","مشاكل","حلول","أفكار","خطة","خطط","مهام","بداية","نهاية","اكتمال","استمرار",
+        "تغيير","تحسين","إنشاء","تصميم","تطوير","اختبار","نتيجة","نتائج","نجاح","فشل","خطأ","أخطاء",
+        "تحذير","شرح","فهم","تذكر","نسيان","فتح","إغلاق","إزالة","شراء","بيع","سعر","مال","تكلفة",
+        "طلب","توصيل","عنوان","قريب","بعيد","أسهل","بسيط","واضح","ضروري","متاح","سعيد","حزين","غاضب",
+        "متحمس","متعب","مشغول","جاهز","أفضل","أسوأ","مختلف","متشابه","كافي","قليل","جميع","معاً"
     ).distinct()
 
     private val englishCorrections = mapOf(

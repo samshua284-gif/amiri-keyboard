@@ -84,7 +84,7 @@ object LocalSuggestionEngine {
         "becouse" to "because", "untill" to "until", "occured" to "occurred",
         "goverment" to "government", "wich" to "which", "thats" to "that's",
         "becaus" to "because", "throught" to "through", "begining" to "beginning",
-        "knowlege" to "knowledge", "enviroment" to "environment", "success" to "success",
+        "knowlege" to "knowledge", "enviroment" to "environment",
         "adress" to "address", "mesage" to "message", "reccomend" to "recommend",
         "accomodation" to "accommodation", "acheivment" to "achievement",
         "beleive" to "believe", "caluclate" to "calculate", "definate" to "definite",
@@ -99,7 +99,12 @@ object LocalSuggestionEngine {
         "independant" to "independent", "occassion" to "occasion", "privelege" to "privilege",
         "publically" to "publicly",
         "youre" to "you're", "couldnt" to "couldn't", "wont" to "won't",
-        "cant" to "can't", "doesnt" to "doesn't", "shouldnt" to "shouldn't"
+        "cant" to "can't", "doesnt" to "doesn't", "shouldnt" to "shouldn't",
+        "didnt" to "didn't", "isnt" to "isn't", "wasnt" to "wasn't",
+        "werent" to "weren't", "wouldnt" to "wouldn't", "mustnt" to "mustn't",
+        "youve" to "you've", "theyre" to "they're", "weve" to "we've",
+        "youll" to "you'll", "theyll" to "they'll", "weve" to "we've",
+        "couldve" to "could've", "wouldve" to "would've", "shouldve" to "should've"
     )
 
     private val arabicCorrections = mapOf(

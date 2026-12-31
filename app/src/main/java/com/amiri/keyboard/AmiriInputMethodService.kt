@@ -19,6 +19,7 @@ import android.view.inputmethod.EditorInfo
 import android.text.InputType
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.TextView
 
 class AmiriInputMethodService : InputMethodService() {
@@ -278,6 +279,13 @@ class AmiriInputMethodService : InputMethodService() {
                         true
                     }
                 }
+                if (!english && !symbols && label.length == 1 && arabicAlternates(label).isNotEmpty()) {
+                    button.setOnLongClickListener {
+                        if (vibration) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        showArabicAlternates(button, label)
+                        true
+                    }
+                }
                 val weight = if (label in listOf("⇧", "⌫", "ABC", "?123")) 1.35f else 1f
                 val height = if (index == 0) keyHeight - 4 else keyHeight
                 val lp = LinearLayout.LayoutParams(0, dp(height), weight)
@@ -304,6 +312,53 @@ class AmiriInputMethodService : InputMethodService() {
         addBottom(bottom, ".", 0.7f) { commitWordAndSuffix(".", root) }
         addBottom(bottom, "↵", 0.9f) { press("↵", root) }
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(keyHeight + 3)))
+    }
+
+    private fun arabicAlternates(letter: String): List<String> = when (letter) {
+        "ا" -> listOf("أ", "إ", "آ", "ٱ")
+        "ي" -> listOf("ى", "ئ")
+        "ه" -> listOf("ة")
+        "و" -> listOf("ؤ")
+        "ك" -> listOf("ک")
+        "س" -> listOf("ص", "ث")
+        "د" -> listOf("ذ")
+        "ر" -> listOf("ز")
+        "ح" -> listOf("ج", "خ")
+        "ع" -> listOf("غ")
+        "ت" -> listOf("ة", "ث")
+        "ء" -> listOf("ئ", "ؤ", "أ", "إ")
+        else -> emptyList()
+    }
+
+    private fun showArabicAlternates(anchor: View, base: String) {
+        val choices = listOf(base) + arabicAlternates(base)
+        val strip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(4), dp(5), dp(4))
+            background = rounded(special, 9)
+        }
+        val popup = PopupWindow(strip, -2, dp(54), true).apply {
+            elevation = dp(8).toFloat()
+            setBackgroundDrawable(rounded(special, 9))
+        }
+        choices.forEach { character ->
+            val choice = TextView(this).apply {
+                text = character
+                textSize = 23f
+                gravity = Gravity.CENTER
+                typeface = keyTypeface
+                setTextColor(keyText)
+                setPadding(dp(9), 0, dp(9), 0)
+                setOnClickListener {
+                    currentInputConnection?.commitText(character, 1)
+                    popup.dismiss()
+                    keyboard?.let { refreshSuggestions(it) }
+                }
+            }
+            strip.addView(choice, LinearLayout.LayoutParams(-2, -1))
+        }
+        popup.showAsDropDown(anchor, 0, -dp(58), Gravity.TOP)
     }
 
     private fun arabicRows() = listOf(

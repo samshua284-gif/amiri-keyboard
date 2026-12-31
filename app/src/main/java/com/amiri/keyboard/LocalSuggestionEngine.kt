@@ -272,7 +272,7 @@ object LocalSuggestionEngine {
         val words = context.trimEnd()
             .split(Regex("\\s+"))
             .takeLast(2)
-            .map { token -> token.trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\\'', '(', ')', '[', ']') }
+            .map { token -> token.trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\'', '(', ')', '[', ']') }
             .filter { it.isNotBlank() }
             .map { normalize(it, english) }
         val contextKey = words.joinToString(" ")

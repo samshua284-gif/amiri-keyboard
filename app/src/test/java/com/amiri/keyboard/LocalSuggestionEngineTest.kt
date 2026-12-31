@@ -21,7 +21,7 @@ class LocalSuggestionEngineTest {
         )
         assertEquals(
             LocalSuggestionEngine.normalizeForLearning("علي", false),
-            LocalSuggestionEngine.normalizeForLearning("عليى", false)
+            LocalSuggestionEngine.normalizeForLearning("على", false)
         )
     }
 

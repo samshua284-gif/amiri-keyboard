@@ -447,9 +447,19 @@ class AmiriInputMethodService : InputMethodService() {
     private fun commitWordAndSuffix(suffix: String, root: LinearLayout) {
         val ic = currentInputConnection ?: return
         val word = currentWord()
-        if (unicodeLatinStyle && word.isNotEmpty() && word.any { it in 'A'..'Z' || it in 'a'..'z' }) {
-            ic.deleteSurroundingText(word.length, 0)
-            ic.commitText(formatLatin(word), 1)
+        var output = word
+        if (word.isNotEmpty()) {
+            if (!sensitiveInput) {
+                rememberTransition(word)
+                val corrected = LocalSuggestionEngine.correct(word, english)
+                if (corrected != null) output = corrected
+                rememberWord(output)
+            }
+            output = formatLatin(output)
+            if (output != word) {
+                ic.deleteSurroundingText(word.length, 0)
+                ic.commitText(output, 1)
+            }
         }
         ic.commitText(suffix, 1)
         updateAutoCapitalization()

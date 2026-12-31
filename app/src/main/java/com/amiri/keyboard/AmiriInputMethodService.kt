@@ -338,8 +338,8 @@ class AmiriInputMethodService : InputMethodService() {
         textSize = if (label.length > 1) 15f else 22f
         typeface = keyTypeface
         setTextColor(if (isSpecial) accent else keyText)
-        background = rounded(if (isSpecial) special else ink, 5)
-        elevation = dp(2).toFloat()
+        background = keycap(if (isSpecial) special else ink, isSpecial)
+        elevation = dp(if (isSpecial) 1 else 3).toFloat()
         stateListAnimator = null
         minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
         setPadding(0, 0, 0, 0)
@@ -537,6 +537,12 @@ class AmiriInputMethodService : InputMethodService() {
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
         setColor(color); cornerRadius = dp(radius).toFloat()
+    }
+
+    private fun keycap(color: Int, isSpecial: Boolean) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(5).toFloat()
+        setStroke(dp(if (isSpecial) 1 else 2), if (isSpecial) Color.rgb(205, 157, 96) else Color.rgb(255, 249, 231))
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

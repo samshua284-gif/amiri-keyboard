@@ -43,6 +43,30 @@ class AmiriInputMethodService : InputMethodService() {
             .getStringSet(key, emptySet())?.toSet() ?: emptySet()
     }
 
+    private fun learnedNextWords(previousWord: String): List<String> {
+        if (sensitiveInput || previousWord.isBlank()) return emptyList()
+        val prefix = "next_\${if (english) "en" else "ar"}_\${previousWord.lowercase()}_"
+        return getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
+            .all.entries.asSequence()
+            .filter { it.key.startsWith(prefix) && (it.value as? Int ?: 0) > 0 }
+            .sortedByDescending { it.value as Int }
+            .map { it.key.removePrefix(prefix) }
+            .take(3)
+            .toList()
+    }
+
+    private fun rememberTransition(word: String) {
+        if (sensitiveInput || word.isBlank()) return
+        val before = currentInputConnection?.getTextBeforeCursor(120, 0)?.toString().orEmpty()
+        val previous = before.dropLast(word.length).trimEnd()
+            .takeLastWhile { !it.isWhitespace() }
+            .trim('.', ',', '،', '!', '?', '؟', ';', ':')
+        if (previous.isBlank() || previous.length > 32 || word.length > 32) return
+        val prefs = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
+        val key = "next_\${if (english) "en" else "ar"}_\${previous.lowercase()}_\${word.lowercase()}"
+        prefs.edit().putInt(key, (prefs.getInt(key, 0) + 1).coerceAtMost(1000)).apply()
+    }
+
     private fun rememberWord(word: String) {
         if (sensitiveInput || word.length !in 2..32) return
         if (word.any { it.isDigit() || it.isWhitespace() }) return
@@ -327,10 +351,11 @@ class AmiriInputMethodService : InputMethodService() {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         val word = currentWord()
         val suggestions = if (sensitiveInput) emptyList() else if (word.isEmpty())
-            LocalSuggestionEngine.nextWords(
-                currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty(),
-                english
-            )
+            run {
+                val context = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()
+                val previous = context.trimEnd().takeLastWhile { !it.isWhitespace() }
+                (learnedNextWords(previous) + LocalSuggestionEngine.nextWords(context, english)).distinct()
+            }
         else LocalSuggestionEngine.suggest(word, english, learnedWords())
         suggestions.take(3).forEach { word ->
             val item = TextView(this).apply {
@@ -348,10 +373,11 @@ class AmiriInputMethodService : InputMethodService() {
         row.removeAllViews()
         val word = currentWord()
         val suggestions = if (sensitiveInput) emptyList() else if (word.isEmpty())
-            LocalSuggestionEngine.nextWords(
-                currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty(),
-                english
-            )
+            run {
+                val context = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()
+                val previous = context.trimEnd().takeLastWhile { !it.isWhitespace() }
+                (learnedNextWords(previous) + LocalSuggestionEngine.nextWords(context, english)).distinct()
+            }
         else LocalSuggestionEngine.suggest(word, english, learnedWords())
         suggestions.take(3).forEach { word ->
             val item = TextView(this).apply {
@@ -392,6 +418,7 @@ class AmiriInputMethodService : InputMethodService() {
             return
         }
         val word = currentWord()
+        if (word.isNotEmpty()) rememberTransition(word)
         val corrected = if (sensitiveInput) null else LocalSuggestionEngine.correct(word, english)
         if (word.isNotEmpty() && corrected != null) {
             ic.deleteSurroundingText(word.length, 0)

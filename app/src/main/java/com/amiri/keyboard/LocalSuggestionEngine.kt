@@ -51,8 +51,15 @@ object LocalSuggestionEngine {
         "becouse" to "because", "untill" to "until", "occured" to "occurred",
         "goverment" to "government", "wich" to "which", "thats" to "that's",
         "becaus" to "because", "throught" to "through", "begining" to "beginning",
-        "knowlege" to "knowledge", "enviroment" to "environment", " sucess" to "success",
+        "knowlege" to "knowledge", "enviroment" to "environment", "success" to "success",
         "adress" to "address", "mesage" to "message", "reccomend" to "recommend",
+        "accomodation" to "accommodation", "acheivment" to "achievement",
+        "beleive" to "believe", "caluclate" to "calculate", "definate" to "definite",
+        "experiance" to "experience", "governer" to "governor", "harrass" to "harass",
+        "maintainance" to "maintenance", "neccessary" to "necessary",
+        "occurrance" to "occurrence", "persistant" to "persistent",
+        "relevent" to "relevant", "succesful" to "successful", "tommorow" to "tomorrow",
+        "truely" to "truly", "usefull" to "useful",
         "accomodate" to "accommodate", "acheive" to "achieve", "arguement" to "argument",
         "calender" to "calendar", "comming" to "coming", "concious" to "conscious",
         "embarass" to "embarrass", "existance" to "existence", "happend" to "happened",
@@ -64,7 +71,11 @@ object LocalSuggestionEngine {
 
     private val arabicCorrections = mapOf(
         "انشاءالله" to "إن شاء الله", "انشالله" to "إن شاء الله",
-        "شكراا" to "شكراً", "مرحباا" to "مرحباً"
+        "شكراا" to "شكراً", "مرحباا" to "مرحباً",
+        "هاذا" to "هذا", "هاذه" to "هذه", "لاكن" to "لكن",
+        "اللذي" to "الذي", "اللتي" to "التي", "هاؤلاء" to "هؤلاء",
+        "اولائك" to "أولئك", "زالك" to "ذلك", "مسؤل" to "مسؤول",
+        "مسؤلية" to "مسؤولية", "شؤن" to "شؤون"
     )
 
     private data class Candidate(val display: String, val normalized: String, val learned: Boolean)

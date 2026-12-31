@@ -203,8 +203,12 @@ object LocalSuggestionEngine {
         val lowered = value.lowercase()
         if (english) return lowered
         return lowered.replace(arabicMarks, "")
+            // Canonicalize common Arabic/Persian keyboard variants for matching only.
+            // Candidate spelling remains unchanged in the suggestion UI.
             .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ٱ', 'ا')
             .replace('ى', 'ي')
+            .replace('ی', 'ي').replace('ې', 'ي')
+            .replace('ک', 'ك')
     }
 
     /** Bounded Levenshtein distance; stops once a row cannot meet the limit. */

@@ -113,6 +113,7 @@ class AmiriInputMethodService : InputMethodService() {
         addTool(toolbar, "→") { sendArrow(KeyEvent.KEYCODE_DPAD_RIGHT) }
         addTool(toolbar, "🌐") { english = !english; symbols = false; shifted = false; refreshKeyboard(root) }
         root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(38)))
+        addSuggestionRow(root)
 
         val rows = when {
             symbols -> symbolRows()
@@ -161,7 +162,7 @@ class AmiriInputMethodService : InputMethodService() {
         addBottom(bottom, if (english) "," else "،", 0.7f) {
             currentInputConnection?.commitText(if (english) "," else "،", 1)
         }
-        addBottom(bottom, "مسافة", 3.4f) { currentInputConnection?.commitText(" ", 1) }
+        addBottom(bottom, "مسافة", 3.4f) { commitSpace(root) }
         addBottom(bottom, ".", 0.7f) { currentInputConnection?.commitText(".", 1) }
         addBottom(bottom, "↵", 0.9f) { press("↵", root) }
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(keyHeight + 3)))
@@ -228,7 +229,7 @@ class AmiriInputMethodService : InputMethodService() {
     private fun press(label: String, root: LinearLayout) {
         val ic = currentInputConnection ?: return
         when (label) {
-            "⌫" -> ic.deleteSurroundingText(1, 0)
+            "⌫" -> { ic.deleteSurroundingText(1, 0); refreshSuggestions(root) }
             "⇧" -> { shifted = !shifted; refreshKeyboard(root) }
             "↵" -> {
                 val action = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION)
@@ -240,9 +241,61 @@ class AmiriInputMethodService : InputMethodService() {
             }
             else -> {
                 ic.commitText(label, 1)
-                if (english && shifted) { shifted = false; refreshKeyboard(root) }
+                if (english && shifted) { shifted = false; refreshKeyboard(root) } else refreshSuggestions(root)
             }
         }
+    }
+
+
+    private fun addSuggestionRow(root: LinearLayout) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        LocalSuggestionEngine.suggest(currentWord(), english).take(3).forEach { word ->
+            val item = TextView(this).apply {
+                text = word; textSize = 16f; gravity = Gravity.CENTER; setTextColor(ink)
+                setOnClickListener { chooseSuggestion(word, root) }
+            }
+            row.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))
+        }
+        root.addView(row, LinearLayout.LayoutParams(-1, dp(34)))
+    }
+
+    private fun refreshSuggestions(root: LinearLayout) {
+        if (root.childCount <= 1) return
+        val row = root.getChildAt(1) as? LinearLayout ?: return
+        row.removeAllViews()
+        LocalSuggestionEngine.suggest(currentWord(), english).take(3).forEach { word ->
+            val item = TextView(this).apply {
+                text = word; textSize = 16f; gravity = Gravity.CENTER; setTextColor(ink)
+                setOnClickListener { chooseSuggestion(word, root) }
+            }
+            row.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))
+        }
+    }
+
+    private fun chooseSuggestion(word: String, root: LinearLayout) {
+        val ic = currentInputConnection ?: return
+        val old = currentWord()
+        if (old.isNotEmpty()) ic.deleteSurroundingText(old.length, 0)
+        ic.commitText(word + " ", 1)
+        refreshSuggestions(root)
+    }
+
+    private fun currentWord(): String {
+        val before = currentInputConnection?.getTextBeforeCursor(60, 0)?.toString().orEmpty()
+        return before.takeLastWhile { !it.isWhitespace() && it !in ".,،!?؟;:" }
+    }
+
+    private fun commitSpace(root: LinearLayout) {
+        val ic = currentInputConnection ?: return
+        val word = currentWord()
+        LocalSuggestionEngine.correct(word, english)?.let { corrected ->
+            if (word.isNotEmpty()) {
+                ic.deleteSurroundingText(word.length, 0)
+                ic.commitText(corrected, 1)
+            }
+        }
+        ic.commitText(" ", 1)
+        refreshSuggestions(root)
     }
 
     private fun pasteClipboard() {
@@ -259,6 +312,7 @@ class AmiriInputMethodService : InputMethodService() {
         val before = ic.getTextBeforeCursor(100, 0)?.toString().orEmpty()
         val count = before.takeLastWhile { !it.isWhitespace() }.length
         ic.deleteSurroundingText(if (count > 0) count else 1, 0)
+        keyboard?.let { refreshSuggestions(it) }
     }
 
     private fun sendArrow(keyCode: Int) {

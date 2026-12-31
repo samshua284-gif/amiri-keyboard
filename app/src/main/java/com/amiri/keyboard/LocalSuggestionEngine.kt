@@ -178,13 +178,9 @@ object LocalSuggestionEngine {
         return listOf(prefix) + prefixMatches.map { it.display } + fuzzyMatches
     }
 
-    fun nextWords(context: String, english: Boolean): List<String> {
-        val previous = context.trimEnd()
-            .takeLastWhile { !it.isWhitespace() }
-            .trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\'', '(', ')', '[', ']')
-        if (previous.isEmpty()) return emptyList()
-        val key = normalize(previous, english)
-        val phrases: Map<String, List<String>> = if (english) mapOf(
+    // Phrase keys are normalized once and reused on every keystroke.
+    private val normalizedEnglishPhrases by lazy {
+        mapOf(
             "how" to listOf("are", "do"),
             "thank" to listOf("you"),
             "good" to listOf("morning", "day", "evening"),
@@ -209,7 +205,10 @@ object LocalSuggestionEngine {
             "i'll" to listOf("be", "send", "try"),
             "i've" to listOf("been", "got", "already"),
             "i'd" to listOf("like", "love", "prefer")
-        ) else mapOf(
+        ).mapKeys { (key, _) -> normalize(key, true) }
+    }
+    private val normalizedArabicPhrases by lazy {
+        mapOf(
             "كيف" to listOf("حالك", "يمكن"),
             "السلام" to listOf("عليكم"),
             "صباح" to listOf("الخير"),
@@ -233,14 +232,17 @@ object LocalSuggestionEngine {
             "أعتقد" to listOf("أن"),
             "أرجو" to listOf("أن"),
             "يسعد" to listOf("صباحك", "مساؤك")
-        )
-        // Normalize phrase keys as well as the typed word so Arabic alef/ya variants,
-        // diacritics, and English case resolve consistently.
-        val normalizedPhrases = phrases.entries.associate { (phraseKey, values) ->
-            normalize(phraseKey, english) to values
-        }
-        return normalizedPhrases[key].orEmpty()
-            .distinctBy { normalize(it, english) }
+        ).mapKeys { (key, _) -> normalize(key, false) }
+    }
+
+    fun nextWords(context: String, english: Boolean): List<String> {
+        val previous = context.trimEnd()
+            .takeLastWhile { !it.isWhitespace() }
+            .trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\\'', '(', ')', '[', ']')
+        if (previous.isEmpty()) return emptyList()
+        val key = normalize(previous, english)
+        val phrases = if (english) normalizedEnglishPhrases else normalizedArabicPhrases
+        return phrases[key].orEmpty().distinctBy { normalize(it, english) }
     }
 
     fun correct(word: String, english: Boolean): String? {

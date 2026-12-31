@@ -326,7 +326,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         addTool(toolbar, "⚙") {
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
-        addTool(toolbar, "▣") { showClipboardManager(toolbar) }
+        if (!sensitiveInput) addTool(toolbar, "▣") { showClipboardManager(toolbar) }
         addTool(toolbar, "←") { sendArrow(KeyEvent.KEYCODE_DPAD_LEFT) }
         addTool(toolbar, "→") { sendArrow(KeyEvent.KEYCODE_DPAD_RIGHT) }
         addTool(toolbar, "🌐") { english = !english; symbols = false; shifted = false; updateAutoCapitalization(); refreshKeyboard(root) }
@@ -694,6 +694,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     }
 
     private fun pasteClipboard() {
+        if (sensitiveInput) return
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip: ClipData? = clipboard.primaryClip
         if (clip != null && clip.itemCount > 0) {
@@ -703,6 +704,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     }
 
     private fun showClipboardManager(anchor: View) {
+        if (sensitiveInput) return
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), dp(8), dp(10), dp(8))

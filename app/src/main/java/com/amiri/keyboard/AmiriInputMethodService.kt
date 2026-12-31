@@ -225,6 +225,7 @@ class AmiriInputMethodService : InputMethodService() {
     private fun addTool(row: LinearLayout, label: String, action: () -> Unit) {
         val view = TextView(this).apply {
             text = label; textSize = 21f; gravity = Gravity.CENTER
+            typeface = keyTypeface
             setTextColor(ink); setOnClickListener { action() }
         }
         row.addView(view, LinearLayout.LayoutParams(0, -1, 1f))
@@ -267,7 +268,7 @@ class AmiriInputMethodService : InputMethodService() {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         LocalSuggestionEngine.suggest(currentWord(), english).take(3).forEach { word ->
             val item = TextView(this).apply {
-                text = word; textSize = 16f; gravity = Gravity.CENTER; setTextColor(ink)
+                text = word; textSize = 16f; gravity = Gravity.CENTER; typeface = keyTypeface; setTextColor(ink)
                 setOnClickListener { chooseSuggestion(word, root) }
             }
             row.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))

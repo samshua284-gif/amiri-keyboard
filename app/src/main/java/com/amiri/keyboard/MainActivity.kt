@@ -3,6 +3,7 @@ package com.amiri.keyboard
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
@@ -131,13 +132,52 @@ class MainActivity : Activity() {
         spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, options)
         val selected = options.indexOf(prefs.getString(key, options.first())).coerceAtLeast(0)
         spinner.setSelection(selected)
+        val preview = if (key == "font") TextView(this).apply {
+            text = "معاينة الخط المختار — Amiri Keyboard 123"
+            textSize = 23f
+            setTextColor(0xFFF5F0E6.toInt())
+            setPadding(dp(10), dp(12), dp(10), dp(12))
+        } else null
+        fun updatePreview(fontName: String) {
+            if (preview != null) {
+                preview.typeface = loadPreviewTypeface(fontName)
+                preview.text = "معاينة: العربية الجميلة — English 123"
+            }
+        }
+        updatePreview(options[selected])
         spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parentView: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 prefs.edit().putString(key, options[position]).apply()
+                updatePreview(options[position])
             }
             override fun onNothingSelected(parentView: android.widget.AdapterView<*>?) {}
         }
         parent.addView(spinner)
+        preview?.let { parent.addView(it, LinearLayout.LayoutParams(-1, dp(64))) }
+    }
+
+    private fun loadPreviewTypeface(fontName: String): Typeface {
+        val file = when (fontName) {
+            "Noto Naskh Arabic" -> "fonts/NotoNaskhArabic.ttf"
+            "Noto Sans Arabic" -> "fonts/NotoSansArabic.ttf"
+            "Cairo" -> "fonts/Cairo.ttf"
+            "Tajawal" -> "fonts/Tajawal.ttf"
+            "IBM Plex Sans Arabic" -> "fonts/IBMPlexSansArabic.ttf"
+            "Alexandria" -> "fonts/Alexandria.ttf"
+            "Readex Pro" -> "fonts/ReadexPro.ttf"
+            "Almarai" -> "fonts/Almarai.ttf"
+            "Rubik" -> "fonts/Rubik.ttf"
+            "Changa" -> "fonts/Changa.ttf"
+            "El Messiri" -> "fonts/ElMessiri.ttf"
+            "Mada" -> "fonts/Mada.ttf"
+            "Scheherazade New" -> "fonts/ScheherazadeNew-Regular.ttf"
+            "Aref Ruqaa" -> "fonts/ArefRuqaa-Regular.ttf"
+            "Playfair Display" -> "fonts/PlayfairDisplay.ttf"
+            "Lora Italic" -> "fonts/Lora-Italic.ttf"
+            "Lato" -> "fonts/Lato.ttf"
+            else -> "fonts/Amiri-Regular.ttf"
+        }
+        return try { Typeface.createFromAsset(assets, file) } catch (_: Exception) { Typeface.SERIF }
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

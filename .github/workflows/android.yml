@@ -54,6 +54,8 @@ jobs:
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/arefruqaa/OFL.txt -o app/src/main/assets/fonts/licenses/ArefRuqaa-OFL.txt
           curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf' -o app/src/main/assets/fonts/PlayfairDisplay.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/OFL.txt -o app/src/main/assets/fonts/licenses/PlayfairDisplay-OFL.txt
+          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/lora/Lora-Italic%5Bwght%5D.ttf' -o app/src/main/assets/fonts/Lora-Italic.ttf
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/lora/OFL.txt -o app/src/main/assets/fonts/licenses/Lora-OFL.txt
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4

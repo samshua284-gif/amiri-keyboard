@@ -67,6 +67,7 @@ class AmiriInputMethodService : InputMethodService() {
             "Scheherazade New" -> "fonts/ScheherazadeNew-Regular.ttf"
             "Aref Ruqaa" -> "fonts/ArefRuqaa-Regular.ttf"
             "Playfair Display" -> "fonts/PlayfairDisplay.ttf"
+            "Lora Italic" -> "fonts/Lora-Italic.ttf"
             "Lato" -> "fonts/Lato.ttf"
             else -> "fonts/Amiri-Regular.ttf"
         }

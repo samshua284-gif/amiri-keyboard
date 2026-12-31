@@ -627,17 +627,22 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                 text = label; textSize = 14f; gravity = Gravity.CENTER
                 setTextColor(ink); setPadding(dp(12), dp(8), dp(12), dp(8))
                 setOnClickListener {
+                    val selected = if (id == android.R.id.cut || id == android.R.id.copy)
+                        currentInputConnection?.getSelectedText(0)?.toString().orEmpty() else ""
                     currentInputConnection?.performContextMenuAction(id)
-                    if (id == android.R.id.cut || id == android.R.id.copy) {
-                        val selected = currentInputConnection?.getSelectedText(0)?.toString().orEmpty()
-                        if (selected.isNotBlank()) saveClipboardEntry(selected)
-                    }
+                    if (selected.isNotBlank()) saveClipboardEntry(selected)
                 }
             }
             actions.addView(button, LinearLayout.LayoutParams(0, dp(42), 1f))
         }
         action("نسخ", android.R.id.copy)
         action("قص", android.R.id.cut)
+        val paste = TextView(this).apply {
+            text = "لصق"; textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(ink); setPadding(dp(12), dp(8), dp(12), dp(8))
+            setOnClickListener { pasteClipboard() }
+        }
+        actions.addView(paste, LinearLayout.LayoutParams(0, dp(42), 1f))
         val clear = TextView(this).apply {
             text = "مسح السجل"; textSize = 13f; gravity = Gravity.CENTER
             setTextColor(ink); setPadding(dp(8), dp(8), dp(8), dp(8))

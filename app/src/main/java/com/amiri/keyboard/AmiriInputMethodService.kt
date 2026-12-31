@@ -353,6 +353,9 @@ class AmiriInputMethodService : InputMethodService() {
                 gravity = Gravity.CENTER
                 typeface = keyTypeface
                 setTextColor(keyText)
+                // Keep Arabic marks in the same ivory/white ink as the letters.
+                // A very soft neutral shadow improves contrast without adding color.
+                setShadowLayer(1.2f, 0f, dp(1).toFloat(), Color.argb(72, 0, 0, 0))
                 setPadding(dp(9), 0, dp(9), 0)
                 setOnClickListener {
                     currentInputConnection?.commitText(character, 1)
@@ -396,7 +399,12 @@ class AmiriInputMethodService : InputMethodService() {
         isAllCaps = false
         textSize = if (label.length > 1) 15f else 22f
         typeface = keyTypeface
+        val isArabicMark = label.isNotEmpty() && label.all { it in "ًٌٍَُِّْٰٓ" }
         setTextColor(if (isSpecial) accent else keyText)
+        if (isArabicMark) {
+            // Match the normal key lettering; use only a subtle transparent shadow.
+            setShadowLayer(1.2f, 0f, dp(1).toFloat(), Color.argb(72, 0, 0, 0))
+        }
         background = keycap(if (isSpecial) special else ink, isSpecial)
         elevation = dp(if (isSpecial) 1 else 3).toFloat()
         stateListAnimator = null

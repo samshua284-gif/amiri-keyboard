@@ -238,7 +238,7 @@ object LocalSuggestionEngine {
     fun nextWords(context: String, english: Boolean): List<String> {
         val previous = context.trimEnd()
             .takeLastWhile { !it.isWhitespace() }
-            .trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\\'', '(', ')', '[', ']')
+            .trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\'', '(', ')', '[', ']')
         if (previous.isEmpty()) return emptyList()
         val key = normalize(previous, english)
         val phrases = if (english) normalizedEnglishPhrases else normalizedArabicPhrases

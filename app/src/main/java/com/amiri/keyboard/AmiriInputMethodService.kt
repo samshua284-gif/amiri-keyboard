@@ -169,6 +169,27 @@ class AmiriInputMethodService : InputMethodService() {
         root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(38)))
         addSuggestionRow(root)
 
+        if (!symbols) {
+            val numberRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            "1234567890".forEach { digit ->
+                val button = keyButton(digit.toString(), false).apply {
+                    textSize = 19f
+                    setOnClickListener {
+                        if (vibration) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        currentInputConnection?.commitText(digit.toString(), 1)
+                        refreshSuggestions(root)
+                    }
+                }
+                val lp = LinearLayout.LayoutParams(0, dp(keyHeight - 7), 1f)
+                lp.setMargins(dp(2), dp(2), dp(2), dp(2))
+                numberRow.addView(button, lp)
+            }
+            root.addView(numberRow, LinearLayout.LayoutParams(-1, dp(keyHeight - 3)))
+        }
+
         val rows = when {
             symbols -> symbolRows()
             english -> englishRows()

@@ -279,7 +279,7 @@ class AmiriInputMethodService : InputMethodService() {
                         true
                     }
                 }
-                if (!english && !symbols && label.length == 1 && arabicAlternates(label).isNotEmpty()) {
+                if (!english && !symbols && label.length == 1 && label[0] in '\u0600'..'\u06FF') {
                     button.setOnLongClickListener {
                         if (vibration) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         showArabicAlternates(button, label)
@@ -330,8 +330,12 @@ class AmiriInputMethodService : InputMethodService() {
         else -> emptyList()
     }
 
+    private fun arabicDiacritics(): List<String> =
+        listOf("َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ", "ّ", "ٰ", "ٓ")
+
     private fun showArabicAlternates(anchor: View, base: String) {
-        val choices = listOf(base) + arabicAlternates(base)
+        // Long-press offers letter variants and common Arabic marks, including all tanween forms.
+        val choices = (listOf(base) + arabicAlternates(base) + arabicDiacritics()).distinct()
         val strip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER

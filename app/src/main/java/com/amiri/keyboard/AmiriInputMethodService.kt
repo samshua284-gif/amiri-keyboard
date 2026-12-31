@@ -595,7 +595,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             run {
                 val context = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()
                 val previous = previousContextWord(context)
-                (learnedNextWords(previous) + LocalSuggestionEngine.nextWords(context, english)).distinct()
+                (learnedContextNextWords(context) + learnedNextWords(previous) + LocalSuggestionEngine.nextWords(context, english)).distinct()
             }
         else LocalSuggestionEngine.suggest(word, english, learnedWords())
         suggestions.take(3).forEach { word ->

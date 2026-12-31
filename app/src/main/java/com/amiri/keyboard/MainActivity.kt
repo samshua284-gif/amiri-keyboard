@@ -76,6 +76,24 @@ class MainActivity : Activity() {
             }
         }
         pad.addView(vibrationSwitch)
+        addSection(pad, "تنسيق النص اللاتيني")
+        val unicodeStyleSwitch = Switch(this).apply {
+            text = "زخرفة Unicode للحروف اللاتينية"
+            textSize = 16f
+            setTextColor(0xFFF5F0E6.toInt())
+            isChecked = prefs.getBoolean("unicode_latin_style", false)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("unicode_latin_style", checked).apply()
+            }
+        }
+        pad.addView(unicodeStyleSwitch)
+        val unicodeNote = TextView(this).apply {
+            text = "عند التفعيل تتحول الحروف الإنجليزية إلى نمط Unicode عريض عند إنهاء الكلمة. الحروف العربية لا تتغير، وقد لا يدعم بعض التطبيقات أو الأجهزة عرض هذا النمط."
+            textSize = 13f
+            setTextColor(0xFFD4D0C5.toInt())
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        pad.addView(unicodeNote)
         addSection(pad, "تفعيل لوحة المفاتيح")
         val enable = Button(this).apply {
             text = "فتح إعدادات لوحات المفاتيح"

@@ -33,6 +33,7 @@ class AmiriInputMethodService : InputMethodService() {
     private var special = Color.rgb(76, 76, 68)
     private var keyHeight = 51
     private var vibration = true
+    private var unicodeLatinStyle = false
 
     override fun onCreate() {
         super.onCreate()
@@ -51,6 +52,7 @@ class AmiriInputMethodService : InputMethodService() {
         val prefs = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
         keyHeight = prefs.getInt("key_height", 51).coerceIn(40, 64)
         vibration = prefs.getBoolean("vibration", true)
+        unicodeLatinStyle = prefs.getBoolean("unicode_latin_style", false)
         val fontFile = when (prefs.getString("font", "Amiri")) {
             "Noto Naskh Arabic" -> "fonts/NotoNaskhArabic.ttf"
             "Noto Sans Arabic" -> "fonts/NotoSansArabic.ttf"
@@ -174,10 +176,10 @@ class AmiriInputMethodService : InputMethodService() {
             english = !english; symbols = false; shifted = false; refreshKeyboard(root)
         }
         addBottom(bottom, if (english) "," else "،", 0.7f) {
-            currentInputConnection?.commitText(if (english) "," else "،", 1)
+            commitWordAndSuffix(if (english) "," else "،", root)
         }
         addBottom(bottom, "مسافة", 3.4f) { commitSpace(root) }
-        addBottom(bottom, ".", 0.7f) { currentInputConnection?.commitText(".", 1) }
+        addBottom(bottom, ".", 0.7f) { commitWordAndSuffix(".", root) }
         addBottom(bottom, "↵", 0.9f) { press("↵", root) }
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(keyHeight + 3)))
     }
@@ -290,7 +292,7 @@ class AmiriInputMethodService : InputMethodService() {
         val ic = currentInputConnection ?: return
         val old = currentWord()
         if (old.isNotEmpty()) ic.deleteSurroundingText(old.length, 0)
-        ic.commitText(word + " ", 1)
+        ic.commitText(formatLatin(word) + " ", 1)
         refreshSuggestions(root)
     }
 
@@ -305,11 +307,40 @@ class AmiriInputMethodService : InputMethodService() {
         LocalSuggestionEngine.correct(word, english)?.let { corrected ->
             if (word.isNotEmpty()) {
                 ic.deleteSurroundingText(word.length, 0)
-                ic.commitText(corrected, 1)
+                ic.commitText(formatLatin(corrected), 1)
             }
+        } else if (word.isNotEmpty() && unicodeLatinStyle) {
+            ic.deleteSurroundingText(word.length, 0)
+            ic.commitText(formatLatin(word), 1)
         }
         ic.commitText(" ", 1)
         refreshSuggestions(root)
+    }
+
+
+    private fun commitWordAndSuffix(suffix: String, root: LinearLayout) {
+        val ic = currentInputConnection ?: return
+        val word = currentWord()
+        if (unicodeLatinStyle && word.isNotEmpty() && word.any { it in 'A'..'Z' || it in 'a'..'z' }) {
+            ic.deleteSurroundingText(word.length, 0)
+            ic.commitText(formatLatin(word), 1)
+        }
+        ic.commitText(suffix, 1)
+        refreshSuggestions(root)
+    }
+
+    // Mathematical Sans-Serif Bold Unicode alphabet; Arabic and non-Latin characters pass through unchanged.
+    private fun formatLatin(value: String): String {
+        if (!unicodeLatinStyle) return value
+        return buildString {
+            value.forEach { ch ->
+                when (ch) {
+                    in 'A'..'Z' -> appendCodePoint(0x1D5D4 + (ch - 'A'))
+                    in 'a'..'z' -> appendCodePoint(0x1D5EE + (ch - 'a'))
+                    else -> append(ch)
+                }
+            }
+        }
     }
 
     private fun pasteClipboard() {
@@ -317,7 +348,7 @@ class AmiriInputMethodService : InputMethodService() {
         val clip: ClipData? = clipboard.primaryClip
         if (clip != null && clip.itemCount > 0) {
             val text = clip.getItemAt(0).coerceToText(this)
-            if (!text.isNullOrEmpty()) currentInputConnection?.commitText(text, 1)
+            if (!text.isNullOrEmpty()) currentInputConnection?.commitText(formatLatin(text.toString()), 1)
         }
     }
 

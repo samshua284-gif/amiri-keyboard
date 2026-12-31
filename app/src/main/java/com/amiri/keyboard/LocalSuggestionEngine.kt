@@ -49,10 +49,15 @@ object LocalSuggestionEngine {
         "wierd" to "weird", "becuase" to "because", "freind" to "friend",
         "seperate" to "separate", "definately" to "definitely",
         "becouse" to "because", "untill" to "until", "occured" to "occurred",
-        "government" to "government", "goverment" to "government", "wich" to "which", "thats" to "that's",
+        "goverment" to "government", "wich" to "which", "thats" to "that's",
         "becaus" to "because", "throught" to "through", "begining" to "beginning",
         "knowlege" to "knowledge", "enviroment" to "environment", " sucess" to "success",
         "adress" to "address", "mesage" to "message", "reccomend" to "recommend",
+        "accomodate" to "accommodate", "acheive" to "achieve", "arguement" to "argument",
+        "calender" to "calendar", "comming" to "coming", "concious" to "conscious",
+        "embarass" to "embarrass", "existance" to "existence", "happend" to "happened",
+        "independant" to "independent", "occassion" to "occasion", "privelege" to "privilege",
+        "publically" to "publicly",
         "youre" to "you're", "couldnt" to "couldn't", "wont" to "won't",
         "cant" to "can't", "doesnt" to "doesn't", "shouldnt" to "shouldn't"
     )

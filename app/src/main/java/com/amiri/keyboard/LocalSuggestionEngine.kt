@@ -98,20 +98,21 @@ object LocalSuggestionEngine {
     }
 
     fun nextWords(context: String, english: Boolean): List<String> {
-        val previous = context.trimEnd().takeLastWhile { !it.isWhitespace() }
+        val previous = context.trimEnd()
+            .takeLastWhile { !it.isWhitespace() }
+            .trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\'', '(', ')', '[', ']')
         if (previous.isEmpty()) return emptyList()
         val key = normalize(previous, english)
-        val phrases = if (english) mapOf(
+        val phrases: Map<String, List<String>> = if (english) mapOf(
             "how" to listOf("are", "do"),
             "thank" to listOf("you"),
             "good" to listOf("morning", "day", "evening"),
             "see" to listOf("you"),
             "nice" to listOf("to"),
-            "i" to listOf("am", "will", "have", "need"),
+            "i" to listOf("am", "think", "want", "need"),
+            "i'm" to listOf("going", "sure", "sorry", "happy"),
             "are" to listOf("you", "we"),
             "have" to listOf("a", "you"),
-            "i'm" to listOf("going", "sure", "sorry", "happy"),
-            "i" to listOf("think", "want", "need", "would"),
             "what" to listOf("is", "are", "do", "about"),
             "where" to listOf("are", "is", "can"),
             "can" to listOf("you", "i", "we"),
@@ -123,31 +124,34 @@ object LocalSuggestionEngine {
             "it" to listOf("is", "was", "will"),
             "this" to listOf("is", "will", "one"),
             "we" to listOf("can", "will", "are"),
-            "you" to listOf("can", "are", "will")
+            "you" to listOf("can", "are", "will"),
+            "i'll" to listOf("be", "send", "try"),
+            "i've" to listOf("been", "got", "already"),
+            "i'd" to listOf("like", "love", "prefer")
         ) else mapOf(
             "كيف" to listOf("حالك", "يمكن"),
             "السلام" to listOf("عليكم"),
             "صباح" to listOf("الخير"),
             "مساء" to listOf("الخير"),
-            "شكرا" to listOf("لك"),
-            "شكراً" to listOf("لك"),
-            "من" to listOf("فضلك", "أجل"),
+            "شكرا" to listOf("لك", "جزيلا"),
+            "من" to listOf("فضلك", "أجل", "الممكن"),
             "الحمد" to listOf("لله"),
-            "إن" to listOf("شاء"),
+            "ان" to listOf("شاء", "كان"),
             "شاء" to listOf("الله"),
-            "أنا" to listOf("أريد", "أحتاج", "بخير", "أعتقد"),
+            "انا" to listOf("أريد", "أحتاج", "بخير", "أعتقد"),
             "أريد" to listOf("أن", "هذا", "مساعدة"),
             "أحتاج" to listOf("إلى", "مساعدة"),
             "هل" to listOf("يمكن", "لديك", "هذا"),
             "يمكن" to listOf("أن", "إضافة", "استخدام"),
-            "من" to listOf("فضلك", "أجل", "الممكن"),
             "كل" to listOf("شيء", "يوم", "عام"),
             "هذا" to listOf("هو", "جيد", "ممتاز"),
-            "شكرا" to listOf("لك", "جزيلا"),
-            "شكراً" to listOf("لك", "جزيلاً"),
             "لا" to listOf("يوجد", "يمكن", "أريد"),
             "بما" to listOf("أن"),
-            "إن" to listOf("شاء", "كان")
+            "وعليكم" to listOf("السلام"),
+            "مرحبا" to listOf("بك"),
+            "أعتقد" to listOf("أن"),
+            "أرجو" to listOf("أن"),
+            "يسعد" to listOf("صباحك", "مساؤك")
         )
         return phrases[key].orEmpty()
     }

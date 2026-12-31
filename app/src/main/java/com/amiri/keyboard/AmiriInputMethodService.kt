@@ -43,9 +43,16 @@ class AmiriInputMethodService : InputMethodService() {
             .getStringSet(key, emptySet())?.toSet() ?: emptySet()
     }
 
+    private fun previousContextWord(context: String): String =
+        context.trimEnd().takeLastWhile { !it.isWhitespace() }
+            .trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\'', '(', ')', '[', ']')
+
     private fun learnedNextWords(previousWord: String): List<String> {
         if (sensitiveInput || previousWord.isBlank()) return emptyList()
-        val prefix = "next_${if (english) "en" else "ar"}_${previousWord.lowercase()}_"
+        val normalizedPrevious = previousWord.lowercase()
+            .trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\'', '(', ')', '[', ']')
+        if (normalizedPrevious.isBlank()) return emptyList()
+        val prefix = "next_${if (english) "en" else "ar"}_${normalizedPrevious}_"
         return getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
             .all.entries.asSequence()
             .filter { it.key.startsWith(prefix) && (it.value as? Int ?: 0) > 0 }
@@ -353,7 +360,7 @@ class AmiriInputMethodService : InputMethodService() {
         val suggestions = if (sensitiveInput) emptyList() else if (word.isEmpty())
             run {
                 val context = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()
-                val previous = context.trimEnd().takeLastWhile { !it.isWhitespace() }
+                val previous = previousContextWord(context)
                 (learnedNextWords(previous) + LocalSuggestionEngine.nextWords(context, english)).distinct()
             }
         else LocalSuggestionEngine.suggest(word, english, learnedWords())
@@ -375,7 +382,7 @@ class AmiriInputMethodService : InputMethodService() {
         val suggestions = if (sensitiveInput) emptyList() else if (word.isEmpty())
             run {
                 val context = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()
-                val previous = context.trimEnd().takeLastWhile { !it.isWhitespace() }
+                val previous = previousContextWord(context)
                 (learnedNextWords(previous) + LocalSuggestionEngine.nextWords(context, english)).distinct()
             }
         else LocalSuggestionEngine.suggest(word, english, learnedWords())

@@ -32,7 +32,14 @@ object LocalSuggestionEngine {
         "اللغة","العربية","الإنجليزية","لوحة","مفاتيح","كتابة","ذكي","ذكية","تطبيق","هاتف",
         "شكراً لك","من فضلك","إن شاء الله","ما شاء الله","بالتوفيق","مرحبا بك","أهلا","أهلاً",
         "كيف حالك","أنا بخير","الحمد لله","كتاب","مدرسة","بيت","سيارة","طريق","ماء","طعام",
-        "جميلة","كبير","صغير","جديد","قديم","سريع","بطيء","الآن","بعد","قبل","غدا","أمس"
+        "جميلة","كبير","صغير","جديد","قديم","سريع","بطيء","الآن","بعد","قبل","غدا","أمس",
+        "الذي","التي","الذين","اللذين","هناك","هنا","لأن","لكن","لذلك","أيضا","أيضاً","ربما",
+        "ممكن","بالطبع","بالتأكيد","أبدا","أبداً","دائما","دائماً","عادة","عادةً","أفضل","أكثر",
+        "أقل","أكبر","أصغر","سهل","صعب","مفيد","مهم","مشكلة","حل","فكرة","مشروع","برنامج",
+        "معلومات","رسالة","صورة","ملف","رابط","إنترنت","اتصال","إعدادات","خصوصية","حفظ","تحديث",
+        "تحميل","تنزيل","بحث","اختيار","استخدام","تجربة","مساعدة","ملاحظة","ممتازة","رائع",
+        "السلام عليكم ورحمة الله","وعليكم السلام","صباح الخير","مساء الخير","كيف يمكنني","هل يمكنك",
+        "من فضلك","شكرا جزيلا","شكراً جزيلاً","أنا أريد","أريد أن","أحتاج إلى","لا مشكلة"
     ).distinct()
 
     private val englishCorrections = mapOf(
@@ -42,7 +49,10 @@ object LocalSuggestionEngine {
         "wierd" to "weird", "becuase" to "because", "freind" to "friend",
         "seperate" to "separate", "definately" to "definitely",
         "becouse" to "because", "untill" to "until", "occured" to "occurred",
-        " goverment" to "government", "wich" to "which", "thats" to "that's",
+        "government" to "government", "goverment" to "government", "wich" to "which", "thats" to "that's",
+        "becaus" to "because", "throught" to "through", "begining" to "beginning",
+        "knowlege" to "knowledge", "enviroment" to "environment", " sucess" to "success",
+        "adress" to "address", "mesage" to "message", "reccomend" to "recommend",
         "youre" to "you're", "couldnt" to "couldn't", "wont" to "won't",
         "cant" to "can't", "doesnt" to "doesn't", "shouldnt" to "shouldn't"
     )
@@ -99,7 +109,21 @@ object LocalSuggestionEngine {
             "nice" to listOf("to"),
             "i" to listOf("am", "will", "have", "need"),
             "are" to listOf("you", "we"),
-            "have" to listOf("a", "you")
+            "have" to listOf("a", "you"),
+            "i'm" to listOf("going", "sure", "sorry", "happy"),
+            "i" to listOf("think", "want", "need", "would"),
+            "what" to listOf("is", "are", "do", "about"),
+            "where" to listOf("are", "is", "can"),
+            "can" to listOf("you", "i", "we"),
+            "please" to listOf("let", "help", "send"),
+            "let" to listOf("me", "us"),
+            "looking" to listOf("for", "forward"),
+            "on" to listOf("the", "my", "this"),
+            "in" to listOf("the", "my", "this"),
+            "it" to listOf("is", "was", "will"),
+            "this" to listOf("is", "will", "one"),
+            "we" to listOf("can", "will", "are"),
+            "you" to listOf("can", "are", "will")
         ) else mapOf(
             "كيف" to listOf("حالك", "يمكن"),
             "السلام" to listOf("عليكم"),
@@ -110,7 +134,20 @@ object LocalSuggestionEngine {
             "من" to listOf("فضلك", "أجل"),
             "الحمد" to listOf("لله"),
             "إن" to listOf("شاء"),
-            "شاء" to listOf("الله")
+            "شاء" to listOf("الله"),
+            "أنا" to listOf("أريد", "أحتاج", "بخير", "أعتقد"),
+            "أريد" to listOf("أن", "هذا", "مساعدة"),
+            "أحتاج" to listOf("إلى", "مساعدة"),
+            "هل" to listOf("يمكن", "لديك", "هذا"),
+            "يمكن" to listOf("أن", "إضافة", "استخدام"),
+            "من" to listOf("فضلك", "أجل", "الممكن"),
+            "كل" to listOf("شيء", "يوم", "عام"),
+            "هذا" to listOf("هو", "جيد", "ممتاز"),
+            "شكرا" to listOf("لك", "جزيلا"),
+            "شكراً" to listOf("لك", "جزيلاً"),
+            "لا" to listOf("يوجد", "يمكن", "أريد"),
+            "بما" to listOf("أن"),
+            "إن" to listOf("شاء", "كان")
         )
         return phrases[key].orEmpty()
     }

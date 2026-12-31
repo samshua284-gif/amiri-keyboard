@@ -48,14 +48,16 @@ object LocalSuggestionEngine {
         "شكراا" to "شكراً", "مرحباا" to "مرحباً"
     )
 
-    fun suggest(prefix: String, english: Boolean): List<String> {
+    fun suggest(prefix: String, english: Boolean, learnedWords: Set<String> = emptySet()): List<String> {
         if (prefix.length < 2) return emptyList()
-        val words = if (english) englishWords else arabicWords
+        val builtInWords = if (english) englishWords else arabicWords
+        val words = (learnedWords + builtInWords).distinct()
         val key = normalize(prefix, english)
         val prefixMatches = words
             .filter { normalize(it, english).startsWith(key) && normalize(it, english) != key }
             .distinct()
-            .sortedWith(compareBy<String> { normalize(it, english).length }.thenBy { it })
+            .sortedWith(compareByDescending<String> { it in learnedWords }
+                .thenBy { normalize(it, english).length }.thenBy { it })
             .take(2)
 
         if (prefixMatches.size >= 2) return listOf(prefix) + prefixMatches
@@ -70,6 +72,7 @@ object LocalSuggestionEngine {
             .map { it to editDistance(key, normalize(it, english), maxDistance) }
             .filter { it.second in 1..maxDistance }
             .sortedWith(compareBy<Pair<String, Int>> { it.second }
+                .thenByDescending { it.first in learnedWords }
                 .thenBy { kotlin.math.abs(normalize(it.first, english).length - key.length) }
                 .thenBy { it.first.length })
             .map { it.first }

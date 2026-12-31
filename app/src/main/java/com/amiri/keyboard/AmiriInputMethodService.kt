@@ -35,6 +35,24 @@ class AmiriInputMethodService : InputMethodService() {
     private var keyHeight = 51
     private var vibration = true
     private var unicodeLatinStyle = false
+    private var sensitiveInput = false
+
+    private fun learnedWords(): Set<String> {
+        val key = if (english) "learned_english_words" else "learned_arabic_words"
+        return getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
+            .getStringSet(key, emptySet())?.toSet() ?: emptySet()
+    }
+
+    private fun rememberWord(word: String) {
+        if (sensitiveInput || word.length !in 2..32) return
+        if (word.any { it.isDigit() || it.isWhitespace() }) return
+        val key = if (english) "learned_english_words" else "learned_arabic_words"
+        val prefs = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
+        val words = prefs.getStringSet(key, emptySet())?.toMutableSet() ?: mutableSetOf()
+        words.add(word)
+        if (words.size > 500) words.remove(words.first())
+        prefs.edit().putStringSet(key, words).apply()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -46,6 +64,12 @@ class AmiriInputMethodService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         loadPreferences()
+        val inputType = info?.inputType ?: 0
+        val variation = inputType and InputType.TYPE_MASK_VARIATION
+        sensitiveInput = (inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT &&
+            variation in setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
         updateAutoCapitalization()
         keyboard?.let { refreshKeyboard(it) }
     }
@@ -274,7 +298,7 @@ class AmiriInputMethodService : InputMethodService() {
 
     private fun addSuggestionRow(root: LinearLayout) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        LocalSuggestionEngine.suggest(currentWord(), english).take(3).forEach { word ->
+        LocalSuggestionEngine.suggest(currentWord(), english, learnedWords()).take(3).forEach { word ->
             val item = TextView(this).apply {
                 text = word; textSize = 16f; gravity = Gravity.CENTER; typeface = keyTypeface; setTextColor(ink)
                 setOnClickListener { chooseSuggestion(word, root) }
@@ -302,6 +326,7 @@ class AmiriInputMethodService : InputMethodService() {
         val old = currentWord()
         if (old.isNotEmpty()) ic.deleteSurroundingText(old.length, 0)
         ic.commitText(formatLatin(word) + " ", 1)
+        rememberWord(word)
         updateAutoCapitalization()
         if (english) refreshKeyboard(root) else refreshSuggestions(root)
     }
@@ -318,9 +343,13 @@ class AmiriInputMethodService : InputMethodService() {
         if (word.isNotEmpty() && corrected != null) {
             ic.deleteSurroundingText(word.length, 0)
             ic.commitText(formatLatin(corrected), 1)
-        } else if (word.isNotEmpty() && unicodeLatinStyle) {
-            ic.deleteSurroundingText(word.length, 0)
-            ic.commitText(formatLatin(word), 1)
+            rememberWord(corrected)
+        } else if (word.isNotEmpty()) {
+            if (unicodeLatinStyle) {
+                ic.deleteSurroundingText(word.length, 0)
+                ic.commitText(formatLatin(word), 1)
+            }
+            rememberWord(word)
         }
         ic.commitText(" ", 1)
         updateAutoCapitalization()

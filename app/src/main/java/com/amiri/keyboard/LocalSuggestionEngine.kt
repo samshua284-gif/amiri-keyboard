@@ -1,36 +1,48 @@
 package com.amiri.keyboard
 
 /**
- * Small offline-first suggestion and autocorrection dictionary.
- * It never reads or transmits text outside the active input connection.
+ * Offline-first bilingual suggestions.
+ * Matching and ranking happen on-device; entered text is never transmitted.
  */
 object LocalSuggestionEngine {
     private val englishWords = """
-        about above after again all also always am an and any are around as ask at away back
-        be because been before being below between big both but by call can come could day did
-        different do does doing down each even every example feel few find first for from get
-        give go good great had has have he help her here him his how I if in into is it its
-        just know like little long look love make many may me more most much must my new no not
-        now of off often on one only or other our out over people please right said same say see
-        she should so some something still such take than that the their them then there these
-        they thing think this those through time to too try two up us use very want was way we
-        well were what when where which who why will with work would write yes you your hello
-        world keyboard beautiful morning evening thank thanks today tomorrow yesterday
+        about above after again against all almost along already also always am an and any are around
+        as ask at away back be because become been before being below between big both but by call
+        came can cannot case change child city come company could day did different do does doing
+        down each early end even every example eye face fact family far feel few find first for
+        form from get give go good great group had has have he head help her here high him his
+        home house how however I if important in into is it its just keep kind know large last
+        later learn leave left life like line little long look love made make man many may me
+        mean might more most move much must my name near need never new next no not now number
+        of off often old on once one only open or other our out over own part people place point
+        right said same say school see seem she should show small so some something state still
+        such take tell than that the their them then there these they thing think this those
+        through time to too try two under up us use very want was way we well went were what
+        when where which while who why will with without word work world would write year you
+        your hello morning evening thank thanks today tomorrow yesterday keyboard beautiful
+        please sorry welcome friend family computer phone application settings language Arabic
+        English typing smart suggestion correction
     """.trimIndent().split(Regex("\\s+")).map { it.lowercase() }.distinct()
 
     private val arabicWords = listOf(
         "أنا","أنت","أنتِ","هو","هي","نحن","هذا","هذه","ذلك","التي","الذي","من","في","على",
-        "إلى","عن","مع","كل","كان","كانت","يكون","يمكن","لا","نعم","مرحبا","السلام","عليكم",
-        "السلام عليكم","شكرا","شكراً","كيف","حالك","الحمد","لله","صباح","الخير","مساء","الخير",
+        "إلى","عن","مع","كل","كان","كانت","يكون","يمكن","لا","نعم","مرحبا","مرحباً","السلام",
+        "عليكم","السلام عليكم","شكرا","شكراً","كيف","حالك","الحمد","لله","صباح","الخير","مساء",
         "اليوم","غدا","غداً","جميل","جدا","جداً","أريد","أحتاج","ممتاز","جيد","عمل","وقت",
-        "اللغة","العربية","الإنجليزية","لوحة","مفاتيح","كتابة","ذكي","ذكية","تطبيق","هاتف"
-    )
+        "اللغة","العربية","الإنجليزية","لوحة","مفاتيح","كتابة","ذكي","ذكية","تطبيق","هاتف",
+        "شكراً لك","من فضلك","إن شاء الله","ما شاء الله","بالتوفيق","مرحبا بك","أهلا","أهلاً",
+        "كيف حالك","أنا بخير","الحمد لله","كتاب","مدرسة","بيت","سيارة","طريق","ماء","طعام",
+        "جميلة","كبير","صغير","جديد","قديم","سريع","بطيء","الآن","بعد","قبل","غدا","أمس"
+    ).distinct()
 
     private val englishCorrections = mapOf(
         "teh" to "the", "thier" to "their", "recieve" to "receive",
         "adn" to "and", "taht" to "that", "dont" to "don't",
-        "doesnt" to "doesn't", "im" to "I'm", "i" to "I"
+        "doesnt" to "doesn't", "im" to "I'm", "i" to "I",
+        "wierd" to "weird", "becuase" to "because", "freind" to "friend",
+        " seperate" to "separate", "definately" to "definitely"
     )
+
     private val arabicCorrections = mapOf(
         "انشاءالله" to "إن شاء الله", "انشالله" to "إن شاء الله",
         "شكراا" to "شكراً", "مرحباا" to "مرحباً"
@@ -39,16 +51,69 @@ object LocalSuggestionEngine {
     fun suggest(prefix: String, english: Boolean): List<String> {
         if (prefix.length < 2) return emptyList()
         val words = if (english) englishWords else arabicWords
-        val normalized = if (english) prefix.lowercase() else prefix
-        val matches = words.filter {
-            if (english) it.startsWith(normalized) && !it.equals(normalized, true)
-            else it.startsWith(normalized) && it != normalized
-        }.sortedBy { it.length }.take(3)
-        return if (matches.isEmpty()) listOf(prefix) else listOf(prefix) + matches.take(2)
+        val key = normalize(prefix, english)
+        val prefixMatches = words
+            .filter { normalize(it, english).startsWith(key) && normalize(it, english) != key }
+            .distinct()
+            .sortedWith(compareBy<String> { normalize(it, english).length }.thenBy { it })
+            .take(2)
+
+        if (prefixMatches.size >= 2) return listOf(prefix) + prefixMatches
+
+        val maxDistance = if (key.length <= 4) 1 else 2
+        val fuzzyMatches = words.asSequence()
+            .filter { candidate ->
+                val normalized = normalize(candidate, english)
+                normalized.length >= 2 &&
+                    kotlin.math.abs(normalized.length - key.length) <= maxDistance
+            }
+            .map { it to editDistance(key, normalize(it, english), maxDistance) }
+            .filter { it.second in 1..maxDistance }
+            .sortedWith(compareBy<Pair<String, Int>> { it.second }
+                .thenBy { kotlin.math.abs(normalize(it.first, english).length - key.length) }
+                .thenBy { it.first.length })
+            .map { it.first }
+            .distinct()
+            .take(2 - prefixMatches.size)
+            .toList()
+
+        return listOf(prefix) + prefixMatches + fuzzyMatches
     }
 
     fun correct(word: String, english: Boolean): String? {
         if (word.isBlank()) return null
-        return if (english) englishCorrections[word.lowercase()] else arabicCorrections[word]
+        return if (english) englishCorrections[word.lowercase()]
+        else arabicCorrections[word]
+    }
+
+    private fun normalize(value: String, english: Boolean): String {
+        if (english) return value.lowercase()
+        return value.lowercase()
+            .replace(Regex("[\\u064B-\\u065F\\u0670]"), "")
+            .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
+            .replace('ى', 'ي')
+    }
+
+    /** Bounded Levenshtein distance; stops once a row cannot meet the limit. */
+    private fun editDistance(a: String, b: String, limit: Int): Int {
+        if (kotlin.math.abs(a.length - b.length) > limit) return limit + 1
+        var previous = IntArray(b.length + 1) { it }
+        for (i in a.indices) {
+            val current = IntArray(b.length + 1)
+            current[0] = i + 1
+            var rowMin = current[0]
+            for (j in b.indices) {
+                val cost = if (a[i] == b[j]) 0 else 1
+                current[j + 1] = minOf(
+                    current[j] + 1,
+                    previous[j + 1] + 1,
+                    previous[j] + cost
+                )
+                rowMin = minOf(rowMin, current[j + 1])
+            }
+            if (rowMin > limit) return limit + 1
+            previous = current
+        }
+        return previous[b.length]
     }
 }

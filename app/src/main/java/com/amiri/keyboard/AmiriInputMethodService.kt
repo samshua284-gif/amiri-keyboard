@@ -92,8 +92,20 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         val previousKey = LocalSuggestionEngine.normalizeForLearning(previous, english)
         val wordKey = LocalSuggestionEngine.normalizeForLearning(word, english)
         if (previousKey.isBlank() || wordKey.isBlank()) return
-        val key = "next_${if (english) "en" else "ar"}_${previousKey}_${wordKey}"
-        prefs.edit().putInt(key, (prefs.getInt(key, 0) + 1).coerceAtMost(1000)).apply()
+        val prefix = "next_${if (english) "en" else "ar"}_"
+        val key = "${prefix}${previousKey}_${wordKey}"
+        val transitions = prefs.all.entries.filter { it.key.startsWith(prefix) }
+        val editor = prefs.edit().putInt(key, (prefs.getInt(key, 0) + 1).coerceAtMost(1000))
+        // Keep local next-word learning bounded so long-term use cannot grow preferences forever.
+        val overflow = (transitions.size + if (key in prefs.all) 0 else 1) - 800
+        if (overflow > 0) {
+            transitions.asSequence()
+                .filter { it.key != key }
+                .sortedBy { it.value as? Int ?: 0 }
+                .take(overflow)
+                .forEach { editor.remove(it.key) }
+        }
+        editor.apply()
     }
 
     private fun rememberWord(word: String) {

@@ -182,6 +182,9 @@ object LocalSuggestionEngine {
         }
     }
 
+    /** Stable key for local word-pair learning; never leaves the device. */
+    fun normalizeForLearning(value: String, english: Boolean): String = normalize(value, english)
+
     private fun normalize(value: String, english: Boolean): String {
         if (english) return value.lowercase()
         return value.lowercase()

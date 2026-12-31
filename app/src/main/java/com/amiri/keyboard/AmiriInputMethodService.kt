@@ -63,15 +63,20 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
 
     private fun learnedNextWords(previousWord: String): List<String> {
         if (sensitiveInput || !suggestionsEnabled() || previousWord.isBlank()) return emptyList()
-        val normalizedPrevious = previousWord.lowercase()
-            .trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\'', '(', ')', '[', ']')
+        val normalizedPrevious = LocalSuggestionEngine.normalizeForLearning(previousWord, english)
         if (normalizedPrevious.isBlank()) return emptyList()
-        val prefix = "next_${if (english) "en" else "ar"}_${normalizedPrevious}_"
+        val prefix = "next_${if (english) "en" else "ar"}_"
         return getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
             .all.entries.asSequence()
-            .filter { it.key.startsWith(prefix) && (it.value as? Int ?: 0) > 0 }
+            .filter { entry ->
+                if (!entry.key.startsWith(prefix) || (entry.value as? Int ?: 0) <= 0) return@filter false
+                val pair = entry.key.removePrefix(prefix)
+                val separator = pair.lastIndexOf('_')
+                separator > 0 && LocalSuggestionEngine.normalizeForLearning(pair.substring(0, separator), english) == normalizedPrevious
+            }
             .sortedByDescending { it.value as Int }
-            .map { it.key.removePrefix(prefix) }
+            .map { entry -> entry.key.removePrefix(prefix).substringAfterLast('_') }
+            .distinctBy { LocalSuggestionEngine.normalizeForLearning(it, english) }
             .take(3)
             .toList()
     }
@@ -84,7 +89,10 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             .trim('.', ',', '،', '!', '?', '؟', ';', ':')
         if (previous.isBlank() || previous.length > 32 || word.length > 32) return
         val prefs = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
-        val key = "next_${if (english) "en" else "ar"}_${previous.lowercase()}_${word.lowercase()}"
+        val previousKey = LocalSuggestionEngine.normalizeForLearning(previous, english)
+        val wordKey = LocalSuggestionEngine.normalizeForLearning(word, english)
+        if (previousKey.isBlank() || wordKey.isBlank()) return
+        val key = "next_${if (english) "en" else "ar"}_${previousKey}_${wordKey}"
         prefs.edit().putInt(key, (prefs.getInt(key, 0) + 1).coerceAtMost(1000)).apply()
     }
 

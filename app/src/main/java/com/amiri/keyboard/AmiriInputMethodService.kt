@@ -221,6 +221,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         val inputClass = inputType and InputType.TYPE_MASK_CLASS
         sensitiveInput = inputClass != InputType.TYPE_CLASS_TEXT ||
             (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0 ||
+            (inputType and InputType.TYPE_TEXT_FLAG_NO_PERSONALIZED_LEARNING) != 0 ||
             variation in setOf(
                 InputType.TYPE_TEXT_VARIATION_PASSWORD,
                 InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,

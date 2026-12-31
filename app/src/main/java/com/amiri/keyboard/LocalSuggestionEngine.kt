@@ -323,8 +323,8 @@ object LocalSuggestionEngine {
     private fun editDistance(a: String, b: String, limit: Int): Int {
         if (kotlin.math.abs(a.length - b.length) > limit) return limit + 1
         var previous = IntArray(b.length + 1) { it }
+        var current = IntArray(b.length + 1)
         for (i in a.indices) {
-            val current = IntArray(b.length + 1)
             current[0] = i + 1
             var rowMin = current[0]
             for (j in b.indices) {
@@ -337,7 +337,9 @@ object LocalSuggestionEngine {
                 rowMin = minOf(rowMin, current[j + 1])
             }
             if (rowMin > limit) return limit + 1
+            val recycled = previous
             previous = current
+            current = recycled
         }
         return previous[b.length]
     }

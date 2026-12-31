@@ -62,42 +62,52 @@ object LocalSuggestionEngine {
         "شكراا" to "شكراً", "مرحباا" to "مرحباً"
     )
 
+    private data class Candidate(val display: String, val normalized: String, val learned: Boolean)
+
     fun suggest(prefix: String, english: Boolean, learnedWords: Set<String> = emptySet()): List<String> {
         if (prefix.length < 2) return emptyList()
-        val builtInWords = if (english) englishWords else arabicWords
-        val words = (learnedWords + builtInWords).distinct()
         val key = normalize(prefix, english)
-        val prefixMatches = words
-            .filter { normalize(it, english).startsWith(key) && normalize(it, english) != key }
-            .distinctBy { normalize(it, english) }
-            .sortedWith(compareByDescending<String> { candidate ->
-                learnedWords.any { normalize(it, english) == normalize(candidate, english) }
-            }.thenBy { normalize(it, english).length }.thenBy { it })
-            .take(2)
+        if (key.isEmpty()) return emptyList()
 
-        if (prefixMatches.size >= 2) return listOf(prefix) + prefixMatches
-
-        val maxDistance = if (key.length <= 4) 1 else 2
-        val fuzzyMatches = words.asSequence()
-            .filter { candidate ->
-                val normalized = normalize(candidate, english)
-                normalized.length >= 2 &&
-                    kotlin.math.abs(normalized.length - key.length) <= maxDistance
+        // Normalize each candidate once and collapse equivalent spellings before ranking.
+        // Learned forms win ties, while the original spelling is preserved for display.
+        val learnedKeys = learnedWords.mapTo(HashSet()) { normalize(it, english) }
+        val builtInWords = if (english) englishWords else arabicWords
+        val candidates = LinkedHashMap<String, String>()
+        (learnedWords + builtInWords).forEach { candidate ->
+            val normalized = normalize(candidate, english)
+            if (normalized.isNotEmpty() && normalized != key && normalized !in candidates) {
+                candidates[normalized] = candidate
             }
-            .map { it to editDistance(key, normalize(it, english), maxDistance) }
-            .filter { it.second in 1..maxDistance }
-            .sortedWith(compareBy<Pair<String, Int>> { it.second }
-                .thenByDescending { candidate ->
-                    learnedWords.any { normalize(it, english) == normalize(candidate.first, english) }
-                }
-                .thenBy { kotlin.math.abs(normalize(it.first, english).length - key.length) }
-                .thenBy { it.first.length })
-            .map { it.first }
-            .distinctBy { normalize(it, english) }
-            .take(2 - prefixMatches.size)
+        }
+        val ranked = candidates.entries.map { (normalized, display) ->
+            Candidate(display, normalized, normalized in learnedKeys)
+        }
+        val prefixMatches = ranked.asSequence()
+            .filter { it.normalized.startsWith(key) }
+            .sortedWith(compareByDescending<Candidate> { it.learned }
+                .thenBy { it.normalized.length }.thenBy { it.normalized })
+            .take(2)
             .toList()
 
-        return listOf(prefix) + prefixMatches + fuzzyMatches
+        if (prefixMatches.size >= 2) return listOf(prefix) + prefixMatches.map { it.display }
+
+        val selectedKeys = prefixMatches.mapTo(HashSet()) { it.normalized }
+        val maxDistance = if (key.length <= 4) 1 else 2
+        val fuzzyMatches = ranked.asSequence()
+            .filter { it.normalized !in selectedKeys &&
+                kotlin.math.abs(it.normalized.length - key.length) <= maxDistance }
+            .map { it to editDistance(key, it.normalized, maxDistance) }
+            .filter { it.second in 1..maxDistance }
+            .sortedWith(compareBy<Pair<Candidate, Int>> { it.second }
+                .thenByDescending { it.first.learned }
+                .thenBy { kotlin.math.abs(it.first.normalized.length - key.length) }
+                .thenBy { it.first.normalized })
+            .take(2 - prefixMatches.size)
+            .map { it.first.display }
+            .toList()
+
+        return listOf(prefix) + prefixMatches.map { it.display } + fuzzyMatches
     }
 
     fun nextWords(context: String, english: Boolean): List<String> {

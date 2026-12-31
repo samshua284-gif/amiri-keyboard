@@ -1,6 +1,7 @@
 package com.amiri.keyboard
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -80,6 +81,32 @@ class MainActivity : Activity() {
         addPreferenceSwitch(pad, "إظهار اقتراحات الكلمات", "suggestions_enabled", true)
         addPreferenceSwitch(pad, "التصحيح الإملائي التلقائي", "autocorrect_enabled", true)
         addPreferenceSwitch(pad, "التعلّم المحلي للكلمات", "learning_enabled", true)
+        val learningNote = TextView(this).apply {
+            text = "تُخزّن الكلمات وانتقالات الكلمات على هذا الجهاز فقط، ويمكنك مسحها في أي وقت."
+            textSize = 13f
+            setTextColor(0xFFD4D0C5.toInt())
+            setPadding(0, dp(4), 0, dp(6))
+        }
+        pad.addView(learningNote)
+        val clearLearning = Button(this).apply {
+            text = "مسح الكلمات المتعلّمة"
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("مسح التعلّم المحلي؟")
+                    .setMessage("سيتم حذف الكلمات التي تعلّمتها اللوحة وانتقالات الكلمات المحفوظة على هذا الجهاز. لا يمكن التراجع عن ذلك.")
+                    .setNegativeButton("إلغاء", null)
+                    .setPositiveButton("مسح") { _, _ ->
+                        val editor = prefs.edit()
+                        prefs.all.keys.filter {
+                            it == "learned_arabic_words" || it == "learned_english_words" ||
+                                it.startsWith("next_ar_") || it.startsWith("next_en_")
+                        }.forEach { editor.remove(it) }
+                        editor.apply()
+                    }
+                    .show()
+            }
+        }
+        pad.addView(clearLearning)
         addSection(pad, "تنسيق النص اللاتيني")
         val unicodeStyleSwitch = Switch(this).apply {
             text = "زخرفة Unicode للحروف اللاتينية"

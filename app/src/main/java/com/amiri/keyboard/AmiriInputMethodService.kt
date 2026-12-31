@@ -389,7 +389,7 @@ class AmiriInputMethodService : InputMethodService() {
         val row = root.getChildAt(1) as? LinearLayout ?: return
         row.removeAllViews()
         val word = currentWord()
-        val suggestions = if (sensitiveInput) emptyList() else if (word.isEmpty())
+        val suggestions = if (sensitiveInput || !suggestionsEnabled()) emptyList() else if (word.isEmpty())
             run {
                 val context = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()
                 val previous = previousContextWord(context)

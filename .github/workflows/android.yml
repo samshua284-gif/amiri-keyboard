@@ -28,15 +28,15 @@ jobs:
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/OFL.txt -o app/src/main/assets/fonts/licenses/NotoSansArabic-OFL.txt
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-Regular.ttf -o app/src/main/assets/fonts/Lato.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/lato/OFL.txt -o app/src/main/assets/fonts/licenses/Lato-OFL.txt
-          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/Cairo%5Bwght%5D.ttf' -o app/src/main/assets/fonts/Cairo.ttf
+          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf' -o app/src/main/assets/fonts/Cairo.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/OFL.txt -o app/src/main/assets/fonts/licenses/Cairo-OFL.txt
-          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal%5Bwght%5D.ttf' -o app/src/main/assets/fonts/Tajawal.ttf
+          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Regular.ttf' -o app/src/main/assets/fonts/Tajawal.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/OFL.txt -o app/src/main/assets/fonts/licenses/Tajawal-OFL.txt
-          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic%5Bwght%5D.ttf' -o app/src/main/assets/fonts/IBMPlexSansArabic.ttf
+          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf' -o app/src/main/assets/fonts/IBMPlexSansArabic.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/OFL.txt -o app/src/main/assets/fonts/licenses/IBMPlexSansArabic-OFL.txt
           curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/alexandria/Alexandria%5Bwght%5D.ttf' -o app/src/main/assets/fonts/Alexandria.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/alexandria/OFL.txt -o app/src/main/assets/fonts/licenses/Alexandria-OFL.txt
-          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/readexpro/ReadexPro%5Bwght%5D.ttf' -o app/src/main/assets/fonts/ReadexPro.ttf
+          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/readexpro/ReadexPro%5BHEXP%2Cwght%5D.ttf' -o app/src/main/assets/fonts/ReadexPro.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/readexpro/OFL.txt -o app/src/main/assets/fonts/licenses/ReadexPro-OFL.txt
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/almarai/Almarai-Regular.ttf -o app/src/main/assets/fonts/Almarai.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/almarai/OFL.txt -o app/src/main/assets/fonts/licenses/Almarai-OFL.txt
@@ -44,10 +44,16 @@ jobs:
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/rubik/OFL.txt -o app/src/main/assets/fonts/licenses/Rubik-OFL.txt
           curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/changa/Changa%5Bwght%5D.ttf' -o app/src/main/assets/fonts/Changa.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/changa/OFL.txt -o app/src/main/assets/fonts/licenses/Changa-OFL.txt
-          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/el-messiri/ElMessiri%5Bwght%5D.ttf' -o app/src/main/assets/fonts/ElMessiri.ttf
+          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/elmessiri/ElMessiri%5Bwght%5D.ttf' -o app/src/main/assets/fonts/ElMessiri.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/el-messiri/OFL.txt -o app/src/main/assets/fonts/licenses/ElMessiri-OFL.txt
           curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/mada/Mada%5Bwght%5D.ttf' -o app/src/main/assets/fonts/Mada.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/mada/OFL.txt -o app/src/main/assets/fonts/licenses/Mada-OFL.txt
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/scheherazadenew/ScheherazadeNew-Regular.ttf -o app/src/main/assets/fonts/ScheherazadeNew-Regular.ttf
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/scheherazadenew/OFL.txt -o app/src/main/assets/fonts/licenses/ScheherazadeNew-OFL.txt
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/arefruqaa/ArefRuqaa-Regular.ttf -o app/src/main/assets/fonts/ArefRuqaa-Regular.ttf
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/arefruqaa/OFL.txt -o app/src/main/assets/fonts/licenses/ArefRuqaa-OFL.txt
+          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf' -o app/src/main/assets/fonts/PlayfairDisplay.ttf
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/OFL.txt -o app/src/main/assets/fonts/licenses/PlayfairDisplay-OFL.txt
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4

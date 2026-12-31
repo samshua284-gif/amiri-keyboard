@@ -64,6 +64,9 @@ class AmiriInputMethodService : InputMethodService() {
             "Changa" -> "fonts/Changa.ttf"
             "El Messiri" -> "fonts/ElMessiri.ttf"
             "Mada" -> "fonts/Mada.ttf"
+            "Scheherazade New" -> "fonts/ScheherazadeNew-Regular.ttf"
+            "Aref Ruqaa" -> "fonts/ArefRuqaa-Regular.ttf"
+            "Playfair Display" -> "fonts/PlayfairDisplay.ttf"
             "Lato" -> "fonts/Lato.ttf"
             else -> "fonts/Amiri-Regular.ttf"
         }

@@ -41,7 +41,7 @@ class MainActivity : Activity() {
         addSpinner(pad, listOf(
             "Amiri", "Noto Naskh Arabic", "Noto Sans Arabic",
             "Cairo", "Tajawal", "IBM Plex Sans Arabic", "Alexandria",
-            "Readex Pro", "Almarai", "Rubik", "Changa", "El Messiri", "Mada", "Lato"
+            "Readex Pro", "Almarai", "Rubik", "Changa", "El Messiri", "Mada", "Scheherazade New", "Aref Ruqaa", "Playfair Display", "Lato"
         ), "font")
         addSection(pad, "المظهر")
         addSpinner(pad, listOf("Olive", "Midnight", "Ocean", "Rose"), "theme")

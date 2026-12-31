@@ -20,9 +20,10 @@ import android.text.InputType
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.PopupWindow
+import android.widget.ScrollView
 import android.widget.TextView
 
-class AmiriInputMethodService : InputMethodService() {
+class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimaryClipChangedListener {
     private var english = false
     private var shifted = false
     private var symbols = false
@@ -100,6 +101,31 @@ class AmiriInputMethodService : InputMethodService() {
     override fun onCreate() {
         super.onCreate()
         loadPreferences()
+        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).addPrimaryClipChangedListener(this)
+    }
+
+    override fun onDestroy() {
+        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(this)
+        super.onDestroy()
+    }
+
+    override fun onPrimaryClipChanged() {
+        if (sensitiveInput) return
+        val manager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = manager.primaryClip ?: return
+        if (clip.itemCount == 0) return
+        val value = clip.getItemAt(0).coerceToText(this)?.toString()?.trimEnd().orEmpty()
+        if (value.isNotBlank()) saveClipboardEntry(value)
+    }
+
+    private fun clipboardEntries(): List<String> = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
+        .getString("clipboard_history", "")?.split("\\n")?.filter { it.isNotBlank() } ?: emptyList()
+
+    private fun saveClipboardEntry(value: String) {
+        if (value.isBlank() || value.length > 10000) return
+        val entries = (listOf(value) + clipboardEntries().filterNot { it == value }).take(20)
+        getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).edit()
+            .putString("clipboard_history", entries.joinToString("\\n")).apply()
     }
 
     override fun onCreateInputView(): View = buildKeyboard()
@@ -213,7 +239,7 @@ class AmiriInputMethodService : InputMethodService() {
         addTool(toolbar, "⚙") {
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
-        addTool(toolbar, "▣") { pasteClipboard() }
+        addTool(toolbar, "▣") { showClipboardManager(toolbar) }
         addTool(toolbar, "←") { sendArrow(KeyEvent.KEYCODE_DPAD_LEFT) }
         addTool(toolbar, "→") { sendArrow(KeyEvent.KEYCODE_DPAD_RIGHT) }
         addTool(toolbar, "🌐") { english = !english; symbols = false; shifted = false; updateAutoCapitalization(); refreshKeyboard(root) }
@@ -587,6 +613,71 @@ class AmiriInputMethodService : InputMethodService() {
             val text = clip.getItemAt(0).coerceToText(this)
             if (!text.isNullOrEmpty()) currentInputConnection?.commitText(formatLatin(text.toString()), 1)
         }
+    }
+
+    private fun showClipboardManager(anchor: View) {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = rounded(special, 12)
+        }
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        fun action(label: String, id: Int) {
+            val button = TextView(this).apply {
+                text = label; textSize = 14f; gravity = Gravity.CENTER
+                setTextColor(ink); setPadding(dp(12), dp(8), dp(12), dp(8))
+                setOnClickListener {
+                    currentInputConnection?.performContextMenuAction(id)
+                    if (id == android.R.id.cut || id == android.R.id.copy) {
+                        val selected = currentInputConnection?.getSelectedText(0)?.toString().orEmpty()
+                        if (selected.isNotBlank()) saveClipboardEntry(selected)
+                    }
+                }
+            }
+            actions.addView(button, LinearLayout.LayoutParams(0, dp(42), 1f))
+        }
+        action("نسخ", android.R.id.copy)
+        action("قص", android.R.id.cut)
+        val clear = TextView(this).apply {
+            text = "مسح السجل"; textSize = 13f; gravity = Gravity.CENTER
+            setTextColor(ink); setPadding(dp(8), dp(8), dp(8), dp(8))
+            setOnClickListener {
+                getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).edit().remove("clipboard_history").apply()
+                showClipboardManager(anchor)
+            }
+        }
+        actions.addView(clear, LinearLayout.LayoutParams(-2, dp(42)))
+        content.addView(actions)
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        clipboardEntries().forEach { entry ->
+            val item = TextView(this).apply {
+                text = entry.replace("\\n", " "); maxLines = 2; textSize = 15f
+                setTextColor(ink); setPadding(dp(10), dp(10), dp(10), dp(10))
+                setOnClickListener {
+                    currentInputConnection?.commitText(formatLatin(entry), 1)
+                    saveClipboardEntry(entry)
+                    (parent as? View)?.let { }
+                    keyboard?.let { refreshSuggestions(it) }
+                }
+                setOnLongClickListener {
+                    getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).edit()
+                        .putString("clipboard_history", clipboardEntries().filterNot { it == entry }.joinToString("\\n")).apply()
+                    showClipboardManager(anchor)
+                    true
+                }
+            }
+            list.addView(item, LinearLayout.LayoutParams(-1, -2))
+        }
+        if (clipboardEntries().isEmpty()) {
+            list.addView(TextView(this).apply { text = "لا توجد نصوص محفوظة بعد"; setTextColor(ink); gravity = Gravity.CENTER; setPadding(0, dp(16), 0, dp(16)) })
+        }
+        val scroll = ScrollView(this).apply { addView(list); isFillViewport = true }
+        content.addView(scroll, LinearLayout.LayoutParams(dp(300), dp(220)))
+        val popup = PopupWindow(content, -2, -2, true).apply {
+            elevation = dp(10).toFloat()
+            setBackgroundDrawable(rounded(special, 12))
+        }
+        popup.showAsDropDown(anchor, 0, -dp(240), Gravity.TOP)
     }
 
     private fun deleteWord() {

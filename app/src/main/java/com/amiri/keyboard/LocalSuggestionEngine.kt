@@ -69,9 +69,10 @@ object LocalSuggestionEngine {
         val key = normalize(prefix, english)
         val prefixMatches = words
             .filter { normalize(it, english).startsWith(key) && normalize(it, english) != key }
-            .distinct()
-            .sortedWith(compareByDescending<String> { it in learnedWords }
-                .thenBy { normalize(it, english).length }.thenBy { it })
+            .distinctBy { normalize(it, english) }
+            .sortedWith(compareByDescending<String> { candidate ->
+                learnedWords.any { normalize(it, english) == normalize(candidate, english) }
+            }.thenBy { normalize(it, english).length }.thenBy { it })
             .take(2)
 
         if (prefixMatches.size >= 2) return listOf(prefix) + prefixMatches
@@ -86,11 +87,13 @@ object LocalSuggestionEngine {
             .map { it to editDistance(key, normalize(it, english), maxDistance) }
             .filter { it.second in 1..maxDistance }
             .sortedWith(compareBy<Pair<String, Int>> { it.second }
-                .thenByDescending { it.first in learnedWords }
+                .thenByDescending { candidate ->
+                    learnedWords.any { normalize(it, english) == normalize(candidate.first, english) }
+                }
                 .thenBy { kotlin.math.abs(normalize(it.first, english).length - key.length) }
                 .thenBy { it.first.length })
             .map { it.first }
-            .distinct()
+            .distinctBy { normalize(it, english) }
             .take(2 - prefixMatches.size)
             .toList()
 
@@ -153,7 +156,13 @@ object LocalSuggestionEngine {
             "أرجو" to listOf("أن"),
             "يسعد" to listOf("صباحك", "مساؤك")
         )
-        return phrases[key].orEmpty()
+        // Normalize phrase keys as well as the typed word so Arabic alef/ya variants,
+        // diacritics, and English case resolve consistently.
+        val normalizedPhrases = phrases.entries.associate { (phraseKey, values) ->
+            normalize(phraseKey, english) to values
+        }
+        return normalizedPhrases[key].orEmpty()
+            .distinctBy { normalize(it, english) }
     }
 
     fun correct(word: String, english: Boolean): String? {

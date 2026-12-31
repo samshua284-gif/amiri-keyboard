@@ -195,11 +195,15 @@ object LocalSuggestionEngine {
     /** Stable key for local word-pair learning; never leaves the device. */
     fun normalizeForLearning(value: String, english: Boolean): String = normalize(value, english)
 
+    // Precompiled Arabic mark matcher: covers harakat, Quranic annotation marks,
+    // and tatweel so equivalent spellings share one local suggestion key.
+    private val arabicMarks = Regex("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]")
+
     private fun normalize(value: String, english: Boolean): String {
-        if (english) return value.lowercase()
-        return value.lowercase()
-            .replace(Regex("[\\u064B-\\u065F\\u0670]"), "")
-            .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
+        val lowered = value.lowercase()
+        if (english) return lowered
+        return lowered.replace(arabicMarks, "")
+            .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ٱ', 'ا')
             .replace('ى', 'ي')
     }
 

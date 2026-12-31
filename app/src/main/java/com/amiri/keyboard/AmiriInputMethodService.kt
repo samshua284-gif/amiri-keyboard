@@ -325,8 +325,13 @@ class AmiriInputMethodService : InputMethodService() {
 
     private fun addSuggestionRow(root: LinearLayout) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        val suggestions = if (sensitiveInput) emptyList() else
-            LocalSuggestionEngine.suggest(currentWord(), english, learnedWords())
+        val word = currentWord()
+        val suggestions = if (sensitiveInput) emptyList() else if (word.isEmpty())
+            LocalSuggestionEngine.nextWords(
+                currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty(),
+                english
+            )
+        else LocalSuggestionEngine.suggest(word, english, learnedWords())
         suggestions.take(3).forEach { word ->
             val item = TextView(this).apply {
                 text = word; textSize = 16f; gravity = Gravity.CENTER; typeface = keyTypeface; setTextColor(ink)
@@ -341,8 +346,13 @@ class AmiriInputMethodService : InputMethodService() {
         if (root.childCount <= 1) return
         val row = root.getChildAt(1) as? LinearLayout ?: return
         row.removeAllViews()
-        val suggestions = if (sensitiveInput) emptyList() else
-            LocalSuggestionEngine.suggest(currentWord(), english, learnedWords())
+        val word = currentWord()
+        val suggestions = if (sensitiveInput) emptyList() else if (word.isEmpty())
+            LocalSuggestionEngine.nextWords(
+                currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty(),
+                english
+            )
+        else LocalSuggestionEngine.suggest(word, english, learnedWords())
         suggestions.take(3).forEach { word ->
             val item = TextView(this).apply {
                 text = word; textSize = 16f; gravity = Gravity.CENTER; typeface = keyTypeface; setTextColor(ink)

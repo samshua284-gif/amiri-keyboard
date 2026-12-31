@@ -83,6 +83,34 @@ object LocalSuggestionEngine {
         return listOf(prefix) + prefixMatches + fuzzyMatches
     }
 
+    fun nextWords(context: String, english: Boolean): List<String> {
+        val previous = context.trimEnd().takeLastWhile { !it.isWhitespace() }
+        if (previous.isEmpty()) return emptyList()
+        val key = normalize(previous, english)
+        val phrases = if (english) mapOf(
+            "how" to listOf("are", "do"),
+            "thank" to listOf("you"),
+            "good" to listOf("morning", "day", "evening"),
+            "see" to listOf("you"),
+            "nice" to listOf("to"),
+            "i" to listOf("am", "will", "have", "need"),
+            "are" to listOf("you", "we"),
+            "have" to listOf("a", "you")
+        ) else mapOf(
+            "كيف" to listOf("حالك", "يمكن"),
+            "السلام" to listOf("عليكم"),
+            "صباح" to listOf("الخير"),
+            "مساء" to listOf("الخير"),
+            "شكرا" to listOf("لك"),
+            "شكراً" to listOf("لك"),
+            "من" to listOf("فضلك", "أجل"),
+            "الحمد" to listOf("لله"),
+            "إن" to listOf("شاء"),
+            "شاء" to listOf("الله")
+        )
+        return phrases[key].orEmpty()
+    }
+
     fun correct(word: String, english: Boolean): String? {
         if (word.isBlank()) return null
         return if (english) englishCorrections[word.lowercase()]

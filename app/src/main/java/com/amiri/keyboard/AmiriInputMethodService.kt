@@ -106,7 +106,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         val before = currentInputConnection?.getTextBeforeCursor(120, 0)?.toString().orEmpty()
         val completed = before.dropLast(word.length).trimEnd()
         val tokens = completed.split(Regex("\\s+"))
-            .map { it.trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\\'', '(', ')', '[', ']') }
+            .map { it.trim { ch -> ch in ".,،!?؟;:\"'()[]" } }
             .filter { it.isNotBlank() }
         val previous = tokens.lastOrNull().orEmpty()
         if (previous.isBlank() || previous.length > 32 || word.length > 32) return

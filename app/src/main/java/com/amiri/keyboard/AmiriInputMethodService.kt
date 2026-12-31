@@ -45,7 +45,7 @@ class AmiriInputMethodService : InputMethodService() {
 
     private fun learnedNextWords(previousWord: String): List<String> {
         if (sensitiveInput || previousWord.isBlank()) return emptyList()
-        val prefix = "next_\${if (english) "en" else "ar"}_\${previousWord.lowercase()}_"
+        val prefix = "next_${if (english) "en" else "ar"}_${previousWord.lowercase()}_"
         return getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
             .all.entries.asSequence()
             .filter { it.key.startsWith(prefix) && (it.value as? Int ?: 0) > 0 }
@@ -63,7 +63,7 @@ class AmiriInputMethodService : InputMethodService() {
             .trim('.', ',', '،', '!', '?', '؟', ';', ':')
         if (previous.isBlank() || previous.length > 32 || word.length > 32) return
         val prefs = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
-        val key = "next_\${if (english) "en" else "ar"}_\${previous.lowercase()}_\${word.lowercase()}"
+        val key = "next_${if (english) "en" else "ar"}_${previous.lowercase()}_${word.lowercase()}"
         prefs.edit().putInt(key, (prefs.getInt(key, 0) + 1).coerceAtMost(1000)).apply()
     }
 

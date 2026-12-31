@@ -32,7 +32,7 @@ jobs:
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/OFL.txt -o app/src/main/assets/fonts/licenses/Cairo-OFL.txt
           curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Regular.ttf' -o app/src/main/assets/fonts/Tajawal.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/OFL.txt -o app/src/main/assets/fonts/licenses/Tajawal-OFL.txt
-          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf' -o app/src/main/assets/fonts/IBMPlexSansArabic.ttf
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf -o app/src/main/assets/fonts/IBMPlexSansArabic.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/OFL.txt -o app/src/main/assets/fonts/licenses/IBMPlexSansArabic-OFL.txt
           curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/alexandria/Alexandria%5Bwght%5D.ttf' -o app/src/main/assets/fonts/Alexandria.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/alexandria/OFL.txt -o app/src/main/assets/fonts/licenses/Alexandria-OFL.txt
@@ -56,8 +56,8 @@ jobs:
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/OFL.txt -o app/src/main/assets/fonts/licenses/PlayfairDisplay-OFL.txt
           curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/lora/Lora-Italic%5Bwght%5D.ttf' -o app/src/main/assets/fonts/Lora-Italic.ttf
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/lora/OFL.txt -o app/src/main/assets/fonts/licenses/Lora-OFL.txt
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Run local suggestion engine tests and build debug APK
+        run: gradle --no-daemon testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: Amiri-Keyboard-debug

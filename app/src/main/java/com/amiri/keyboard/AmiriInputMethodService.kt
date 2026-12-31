@@ -348,6 +348,18 @@ class AmiriInputMethodService : InputMethodService() {
 
     private fun commitSpace(root: LinearLayout) {
         val ic = currentInputConnection ?: return
+        // Double-space inserts a sentence-ending period in ordinary text fields.
+        // Sensitive fields are excluded, and punctuation/blank runs are left untouched.
+        val beforeCursor = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
+        if (!sensitiveInput && beforeCursor.length == 2 &&
+            beforeCursor[1] == ' ' && !beforeCursor[0].isWhitespace() &&
+            beforeCursor[0] !in ".!?؟،,;:" ) {
+            ic.deleteSurroundingText(1, 0)
+            ic.commitText(". ", 1)
+            updateAutoCapitalization()
+            if (english) refreshKeyboard(root) else refreshSuggestions(root)
+            return
+        }
         val word = currentWord()
         val corrected = if (sensitiveInput) null else LocalSuggestionEngine.correct(word, english)
         if (word.isNotEmpty() && corrected != null) {

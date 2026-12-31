@@ -81,7 +81,7 @@ class AmiriInputMethodService : InputMethodService() {
     }
 
     private fun updateAutoCapitalization() {
-        if (!english || symbols) return
+        if (!english || symbols || sensitiveInput) return
         val caps = currentInputConnection?.getCursorCapsMode(InputType.TYPE_TEXT_FLAG_CAP_SENTENCES) ?: 0
         shifted = caps != 0
     }
@@ -304,7 +304,9 @@ class AmiriInputMethodService : InputMethodService() {
 
     private fun addSuggestionRow(root: LinearLayout) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        LocalSuggestionEngine.suggest(currentWord(), english, learnedWords()).take(3).forEach { word ->
+        val suggestions = if (sensitiveInput) emptyList() else
+            LocalSuggestionEngine.suggest(currentWord(), english, learnedWords())
+        suggestions.take(3).forEach { word ->
             val item = TextView(this).apply {
                 text = word; textSize = 16f; gravity = Gravity.CENTER; typeface = keyTypeface; setTextColor(ink)
                 setOnClickListener { chooseSuggestion(word, root) }
@@ -318,7 +320,9 @@ class AmiriInputMethodService : InputMethodService() {
         if (root.childCount <= 1) return
         val row = root.getChildAt(1) as? LinearLayout ?: return
         row.removeAllViews()
-        LocalSuggestionEngine.suggest(currentWord(), english, if (sensitiveInput) emptySet() else learnedWords()).take(3).forEach { word ->
+        val suggestions = if (sensitiveInput) emptyList() else
+            LocalSuggestionEngine.suggest(currentWord(), english, learnedWords())
+        suggestions.take(3).forEach { word ->
             val item = TextView(this).apply {
                 text = word; textSize = 16f; gravity = Gravity.CENTER; typeface = keyTypeface; setTextColor(ink)
                 setOnClickListener { chooseSuggestion(word, root) }
@@ -345,7 +349,7 @@ class AmiriInputMethodService : InputMethodService() {
     private fun commitSpace(root: LinearLayout) {
         val ic = currentInputConnection ?: return
         val word = currentWord()
-        val corrected = LocalSuggestionEngine.correct(word, english)
+        val corrected = if (sensitiveInput) null else LocalSuggestionEngine.correct(word, english)
         if (word.isNotEmpty() && corrected != null) {
             ic.deleteSurroundingText(word.length, 0)
             ic.commitText(formatLatin(corrected), 1)
@@ -377,7 +381,7 @@ class AmiriInputMethodService : InputMethodService() {
 
     // Mathematical Sans-Serif Bold Unicode alphabet; Arabic and non-Latin characters pass through unchanged.
     private fun formatLatin(value: String): String {
-        if (!unicodeLatinStyle) return value
+        if (!unicodeLatinStyle || sensitiveInput) return value
         return buildString {
             value.forEach { ch ->
                 when (ch) {

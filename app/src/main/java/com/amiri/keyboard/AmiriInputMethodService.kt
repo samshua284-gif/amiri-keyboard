@@ -16,6 +16,7 @@ import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.text.InputType
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -45,7 +46,14 @@ class AmiriInputMethodService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         loadPreferences()
+        updateAutoCapitalization()
         keyboard?.let { refreshKeyboard(it) }
+    }
+
+    private fun updateAutoCapitalization() {
+        if (!english || symbols) return
+        val caps = currentInputConnection?.getCursorCapsMode(InputType.TYPE_TEXT_FLAG_CAP_SENTENCES) ?: 0
+        shifted = caps != 0
     }
 
     private fun loadPreferences() {
@@ -127,7 +135,7 @@ class AmiriInputMethodService : InputMethodService() {
         addTool(toolbar, "▣") { pasteClipboard() }
         addTool(toolbar, "←") { sendArrow(KeyEvent.KEYCODE_DPAD_LEFT) }
         addTool(toolbar, "→") { sendArrow(KeyEvent.KEYCODE_DPAD_RIGHT) }
-        addTool(toolbar, "🌐") { english = !english; symbols = false; shifted = false; refreshKeyboard(root) }
+        addTool(toolbar, "🌐") { english = !english; symbols = false; shifted = false; updateAutoCapitalization(); refreshKeyboard(root) }
         root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(38)))
         addSuggestionRow(root)
 
@@ -173,7 +181,7 @@ class AmiriInputMethodService : InputMethodService() {
             symbols = !symbols; shifted = false; refreshKeyboard(root)
         }
         addBottom(bottom, "🌐", 0.85f) {
-            english = !english; symbols = false; shifted = false; refreshKeyboard(root)
+            english = !english; symbols = false; shifted = false; updateAutoCapitalization(); refreshKeyboard(root)
         }
         addBottom(bottom, if (english) "," else "،", 0.7f) {
             commitWordAndSuffix(if (english) "," else "،", root)
@@ -294,7 +302,8 @@ class AmiriInputMethodService : InputMethodService() {
         val old = currentWord()
         if (old.isNotEmpty()) ic.deleteSurroundingText(old.length, 0)
         ic.commitText(formatLatin(word) + " ", 1)
-        refreshSuggestions(root)
+        updateAutoCapitalization()
+        if (english) refreshKeyboard(root) else refreshSuggestions(root)
     }
 
     private fun currentWord(): String {
@@ -314,7 +323,8 @@ class AmiriInputMethodService : InputMethodService() {
             ic.commitText(formatLatin(word), 1)
         }
         ic.commitText(" ", 1)
-        refreshSuggestions(root)
+        updateAutoCapitalization()
+        if (english) refreshKeyboard(root) else refreshSuggestions(root)
     }
 
 
@@ -326,7 +336,8 @@ class AmiriInputMethodService : InputMethodService() {
             ic.commitText(formatLatin(word), 1)
         }
         ic.commitText(suffix, 1)
-        refreshSuggestions(root)
+        updateAutoCapitalization()
+        if (english) refreshKeyboard(root) else refreshSuggestions(root)
     }
 
     // Mathematical Sans-Serif Bold Unicode alphabet; Arabic and non-Latin characters pass through unchanged.

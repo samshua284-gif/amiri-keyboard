@@ -17,6 +17,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.text.InputType
+import android.util.Base64
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.PopupWindow
@@ -118,14 +119,35 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         if (value.isNotBlank()) saveClipboardEntry(value)
     }
 
-    private fun clipboardEntries(): List<String> = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
-        .getString("clipboard_history", "")?.split("\\n")?.filter { it.isNotBlank() } ?: emptyList()
+    private fun clipboardEntries(): List<String> {
+        val raw = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
+            .getString("clipboard_history", "").orEmpty()
+        if (raw.isBlank()) return emptyList()
+        if (raw.startsWith("v2\\n")) {
+            return raw.removePrefix("v2\\n").split('\n').mapNotNull { encoded ->
+                try {
+                    String(Base64.decode(encoded, Base64.NO_WRAP), Charsets.UTF_8)
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+            }.filter { it.isNotBlank() }.take(20)
+        }
+        // Read older history entries and migrate them on the next save.
+        return raw.split("\\\\n").filter { it.isNotBlank() }.take(20)
+    }
+
+    private fun persistClipboardEntries(entries: List<String>) {
+        val encoded = entries.take(20).map {
+            Base64.encodeToString(it.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        }
+        getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).edit()
+            .putString("clipboard_history", "v2\\n" + encoded.joinToString("\\n")).apply()
+    }
 
     private fun saveClipboardEntry(value: String) {
         if (value.isBlank() || value.length > 10000) return
         val entries = (listOf(value) + clipboardEntries().filterNot { it == value }).take(20)
-        getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).edit()
-            .putString("clipboard_history", entries.joinToString("\\n")).apply()
+        persistClipboardEntries(entries)
     }
 
     override fun onCreateInputView(): View = buildKeyboard()
@@ -665,8 +687,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                     keyboard?.let { refreshSuggestions(it) }
                 }
                 setOnLongClickListener {
-                    getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).edit()
-                        .putString("clipboard_history", clipboardEntries().filterNot { it == entry }.joinToString("\\n")).apply()
+                    persistClipboardEntries(clipboardEntries().filterNot { it == entry })
                     showClipboardManager(anchor)
                     true
                 }

@@ -100,7 +100,8 @@ class MainActivity : Activity() {
                         val editor = prefs.edit()
                         prefs.all.keys.filter {
                             it == "learned_arabic_words" || it == "learned_english_words" ||
-                                it.startsWith("next_ar_") || it.startsWith("next_en_")
+                                it.startsWith("next_ar_") || it.startsWith("next_en_") ||
+                                it.startsWith("next3_ar_") || it.startsWith("next3_en_")
                         }.forEach { editor.remove(it) }
                         editor.apply()
                     }

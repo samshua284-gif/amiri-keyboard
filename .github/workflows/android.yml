@@ -17,10 +17,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Download licensed Amiri font
+      - name: Download open-source keyboard fonts and licenses
         run: |
-          mkdir -p app/src/main/assets/fonts
+          mkdir -p app/src/main/assets/fonts/licenses
           curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf -o app/src/main/assets/fonts/Amiri-Regular.ttf
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/OFL.txt -o app/src/main/assets/fonts/licenses/Amiri-OFL.txt
+          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf' -o app/src/main/assets/fonts/NotoNaskhArabic.ttf
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/OFL.txt -o app/src/main/assets/fonts/licenses/NotoNaskhArabic-OFL.txt
+          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf' -o app/src/main/assets/fonts/NotoSansArabic.ttf
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/OFL.txt -o app/src/main/assets/fonts/licenses/NotoSansArabic-OFL.txt
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-Regular.ttf -o app/src/main/assets/fonts/Lato.ttf
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/lato/OFL.txt -o app/src/main/assets/fonts/licenses/Lato-OFL.txt
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4

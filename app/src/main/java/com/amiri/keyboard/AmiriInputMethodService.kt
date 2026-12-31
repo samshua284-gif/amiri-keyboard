@@ -8,7 +8,11 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -21,28 +25,65 @@ class AmiriInputMethodService : InputMethodService() {
     private var shifted = false
     private var symbols = false
     private var keyboard: LinearLayout? = null
-    private var amiri: Typeface? = null
-
-    private val ink = Color.rgb(35, 33, 29)
-    private val keyText = Color.rgb(250, 247, 239)
-    private val panel = Color.rgb(160, 163, 143)
-    private val accent = Color.rgb(232, 181, 119)
-    private val special = Color.rgb(76, 76, 68)
+    private var keyTypeface: Typeface = Typeface.SERIF
+    private var ink = Color.rgb(35, 33, 29)
+    private var keyText = Color.rgb(250, 247, 239)
+    private var panel = Color.rgb(160, 163, 143)
+    private var accent = Color.rgb(232, 181, 119)
+    private var special = Color.rgb(76, 76, 68)
+    private var keyHeight = 51
+    private var vibration = true
 
     override fun onCreate() {
         super.onCreate()
-        amiri = try {
-            Typeface.createFromAsset(assets, "fonts/Amiri-Regular.ttf")
-        } catch (_: Exception) {
-            Typeface.SERIF
-        }
+        loadPreferences()
     }
 
     override fun onCreateInputView(): View = buildKeyboard()
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        loadPreferences()
         keyboard?.let { refreshKeyboard(it) }
+    }
+
+    private fun loadPreferences() {
+        val prefs = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
+        keyHeight = prefs.getInt("key_height", 51).coerceIn(40, 64)
+        vibration = prefs.getBoolean("vibration", true)
+        val fontFile = when (prefs.getString("font", "Amiri")) {
+            "Noto Naskh Arabic" -> "fonts/NotoNaskhArabic.ttf"
+            "Noto Sans Arabic" -> "fonts/NotoSansArabic.ttf"
+            "Lato" -> "fonts/Lato.ttf"
+            else -> "fonts/Amiri-Regular.ttf"
+        }
+        keyTypeface = try {
+            Typeface.createFromAsset(assets, fontFile)
+        } catch (_: Exception) {
+            Typeface.SERIF
+        }
+        when (prefs.getString("theme", "Olive")) {
+            "Midnight" -> {
+                ink = Color.rgb(29, 34, 43); keyText = Color.rgb(244, 246, 250)
+                panel = Color.rgb(49, 57, 70); accent = Color.rgb(132, 180, 231)
+                special = Color.rgb(68, 79, 96)
+            }
+            "Ocean" -> {
+                ink = Color.rgb(24, 48, 59); keyText = Color.rgb(240, 249, 250)
+                panel = Color.rgb(119, 157, 164); accent = Color.rgb(177, 225, 219)
+                special = Color.rgb(47, 83, 92)
+            }
+            "Rose" -> {
+                ink = Color.rgb(61, 39, 47); keyText = Color.rgb(255, 245, 247)
+                panel = Color.rgb(190, 157, 164); accent = Color.rgb(255, 208, 190)
+                special = Color.rgb(105, 70, 81)
+            }
+            else -> {
+                ink = Color.rgb(35, 33, 29); keyText = Color.rgb(250, 247, 239)
+                panel = Color.rgb(160, 163, 143); accent = Color.rgb(232, 181, 119)
+                special = Color.rgb(76, 76, 68)
+            }
+        }
     }
 
     private fun buildKeyboard(): View {
@@ -58,14 +99,14 @@ class AmiriInputMethodService : InputMethodService() {
 
     private fun refreshKeyboard(root: LinearLayout) {
         root.removeAllViews()
+        root.setBackgroundColor(panel)
         val toolbar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
         addTool(toolbar, "⋯") { symbols = !symbols; refreshKeyboard(root) }
         addTool(toolbar, "⚙") {
-            val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(intent)
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         addTool(toolbar, "▣") { pasteClipboard() }
         addTool(toolbar, "←") { sendArrow(KeyEvent.KEYCODE_DPAD_LEFT) }
@@ -87,22 +128,24 @@ class AmiriInputMethodService : InputMethodService() {
             chars.forEach { label ->
                 val isSpecial = label in listOf("⌫", "⇧", "ABC", "?123")
                 val button = keyButton(label, isSpecial)
-                button.setOnClickListener { press(label, root) }
+                button.setOnClickListener {
+                    if (vibration) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    press(label, root)
+                }
                 if (label == "⌫") {
                     button.setOnLongClickListener {
+                        if (vibration) it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         deleteWord()
                         true
                     }
                 }
-                val weight = when (label) {
-                    "⇧", "⌫", "ABC", "?123" -> 1.35f
-                    else -> 1f
-                }
-                val lp = LinearLayout.LayoutParams(0, dp(if (index == 0) 47 else 51), weight)
+                val weight = if (label in listOf("⇧", "⌫", "ABC", "?123")) 1.35f else 1f
+                val height = if (index == 0) keyHeight - 4 else keyHeight
+                val lp = LinearLayout.LayoutParams(0, dp(height), weight)
                 lp.setMargins(dp(2), dp(3), dp(2), dp(3))
                 row.addView(button, lp)
             }
-            root.addView(row, LinearLayout.LayoutParams(-1, dp(if (index == 0) 53 else 57)))
+            root.addView(row, LinearLayout.LayoutParams(-1, dp(keyHeight + 6)))
         }
 
         val bottom = LinearLayout(this).apply {
@@ -110,15 +153,10 @@ class AmiriInputMethodService : InputMethodService() {
             gravity = Gravity.CENTER
         }
         addBottom(bottom, if (symbols) "ABC" else "?123", 1.15f) {
-            symbols = !symbols
-            shifted = false
-            refreshKeyboard(root)
+            symbols = !symbols; shifted = false; refreshKeyboard(root)
         }
         addBottom(bottom, "🌐", 0.85f) {
-            english = !english
-            symbols = false
-            shifted = false
-            refreshKeyboard(root)
+            english = !english; symbols = false; shifted = false; refreshKeyboard(root)
         }
         addBottom(bottom, if (english) "," else "،", 0.7f) {
             currentInputConnection?.commitText(if (english) "," else "،", 1)
@@ -126,7 +164,7 @@ class AmiriInputMethodService : InputMethodService() {
         addBottom(bottom, "مسافة", 3.4f) { currentInputConnection?.commitText(" ", 1) }
         addBottom(bottom, ".", 0.7f) { currentInputConnection?.commitText(".", 1) }
         addBottom(bottom, "↵", 0.9f) { press("↵", root) }
-        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(54)))
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(keyHeight + 3)))
     }
 
     private fun arabicRows() = listOf(
@@ -159,24 +197,18 @@ class AmiriInputMethodService : InputMethodService() {
         text = label
         isAllCaps = false
         textSize = if (label.length > 1) 15f else 22f
-        typeface = amiri
+        typeface = keyTypeface
         setTextColor(if (isSpecial) accent else keyText)
         background = rounded(if (isSpecial) special else ink, 9)
         stateListAnimator = null
-        minWidth = 0
-        minimumWidth = 0
-        minHeight = 0
-        minimumHeight = 0
+        minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
         setPadding(0, 0, 0, 0)
     }
 
     private fun addTool(row: LinearLayout, label: String, action: () -> Unit) {
         val view = TextView(this).apply {
-            text = label
-            textSize = 21f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(37, 48, 43))
-            setOnClickListener { action() }
+            text = label; textSize = 21f; gravity = Gravity.CENTER
+            setTextColor(ink); setOnClickListener { action() }
         }
         row.addView(view, LinearLayout.LayoutParams(0, -1, 1f))
     }
@@ -184,8 +216,11 @@ class AmiriInputMethodService : InputMethodService() {
     private fun addBottom(row: LinearLayout, label: String, weight: Float, action: () -> Unit) {
         val button = keyButton(label, label in listOf("?123", "ABC", "↵", "🌐"))
         button.textSize = if (label.length > 3) 13f else 19f
-        button.setOnClickListener { action() }
-        val lp = LinearLayout.LayoutParams(0, dp(48), weight)
+        button.setOnClickListener {
+            if (vibration) it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            action()
+        }
+        val lp = LinearLayout.LayoutParams(0, dp(keyHeight), weight)
         lp.setMargins(dp(2), 0, dp(2), 0)
         row.addView(button, lp)
     }
@@ -194,10 +229,7 @@ class AmiriInputMethodService : InputMethodService() {
         val ic = currentInputConnection ?: return
         when (label) {
             "⌫" -> ic.deleteSurroundingText(1, 0)
-            "⇧" -> {
-                shifted = !shifted
-                refreshKeyboard(root)
-            }
+            "⇧" -> { shifted = !shifted; refreshKeyboard(root) }
             "↵" -> {
                 val action = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION)
                     ?: EditorInfo.IME_ACTION_DONE
@@ -208,10 +240,7 @@ class AmiriInputMethodService : InputMethodService() {
             }
             else -> {
                 ic.commitText(label, 1)
-                if (english && shifted) {
-                    shifted = false
-                    refreshKeyboard(root)
-                }
+                if (english && shifted) { shifted = false; refreshKeyboard(root) }
             }
         }
     }
@@ -238,8 +267,7 @@ class AmiriInputMethodService : InputMethodService() {
     }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radius).toFloat()
+        setColor(color); cornerRadius = dp(radius).toFloat()
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

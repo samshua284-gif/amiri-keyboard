@@ -1,19 +1,27 @@
 package com.amiri.keyboard
 
 import android.app.Activity
-import android.os.Bundle
+import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
-import android.content.Context
-import android.widget.*
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.Switch
+import android.widget.TextView
 
 class MainActivity : Activity() {
+    private val prefs by lazy { getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pad = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 36, 24, 24)
+            setPadding(dp(22), dp(30), dp(22), dp(24))
             setBackgroundColor(0xFF20201D.toInt())
         }
         val title = TextView(this).apply {
@@ -22,28 +30,93 @@ class MainActivity : Activity() {
             setTextColor(0xFFF5F0E6.toInt())
         }
         val desc = TextView(this).apply {
-            text = "لوحة مفاتيح عربية وإنجليزية بخطوط أنيقة"
-            textSize = 17f
+            text = "لوحة مفاتيح عربية وإنجليزية — خصّص مظهر الكتابة كما تحب"
+            textSize = 16f
             setTextColor(0xFFD4D0C5.toInt())
-            setPadding(0, 12, 0, 28)
+            setPadding(0, dp(10), 0, dp(18))
         }
+        pad.addView(title)
+        pad.addView(desc)
+        addSection(pad, "الخط")
+        addSpinner(pad, listOf("Amiri", "Noto Naskh Arabic", "Noto Sans Arabic", "Lato"), "font")
+        addSection(pad, "المظهر")
+        addSpinner(pad, listOf("Olive", "Midnight", "Ocean", "Rose"), "theme")
+        addSection(pad, "ارتفاع المفاتيح")
+        val heightLabel = TextView(this).apply {
+            setTextColor(0xFFF5F0E6.toInt())
+            textSize = 14f
+        }
+        val seek = SeekBar(this).apply {
+            max = 24
+            progress = (prefs.getInt("key_height", 51) - 40).coerceIn(0, 24)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val value = progress + 40
+                    heightLabel.text = "$value dp"
+                    prefs.edit().putInt("key_height", value).apply()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            })
+        }
+        heightLabel.text = "${prefs.getInt("key_height", 51)} dp"
+        pad.addView(heightLabel)
+        pad.addView(seek)
+        val vibrationSwitch = Switch(this).apply {
+            text = "اهتزاز خفيف عند الضغط"
+            textSize = 16f
+            setTextColor(0xFFF5F0E6.toInt())
+            isChecked = prefs.getBoolean("vibration", true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("vibration", checked).apply()
+            }
+        }
+        pad.addView(vibrationSwitch)
+        addSection(pad, "تفعيل لوحة المفاتيح")
         val enable = Button(this).apply {
-            text = "تفعيل لوحة المفاتيح"
+            text = "فتح إعدادات لوحات المفاتيح"
             setOnClickListener { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
         }
         val choose = Button(this).apply {
-            text = "اختيار Amiri Keyboard"
+            text = "اختيار Amiri Keyboard الآن"
             setOnClickListener {
                 (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
             }
         }
-        val hint = TextView(this).apply {
-            text = "بعد التفعيل، اختر Amiri Keyboard من قائمة لوحات المفاتيح. يمكنك التبديل بين العربية والإنجليزية من زر 🌐."
-            textSize = 15f
+        pad.addView(enable)
+        pad.addView(choose)
+        val note = TextView(this).apply {
+            text = "تُحفظ التفضيلات على الجهاز وتُطبّق عند فتح لوحة المفاتيح التالية."
+            textSize = 13f
             setTextColor(0xFFD4D0C5.toInt())
-            setPadding(0, 24, 0, 0)
+            setPadding(0, dp(14), 0, 0)
         }
-        pad.addView(title); pad.addView(desc); pad.addView(enable); pad.addView(choose); pad.addView(hint)
-        setContentView(pad)
+        pad.addView(note)
+        setContentView(android.widget.ScrollView(this).apply { addView(pad) })
     }
+
+    private fun addSection(parent: LinearLayout, label: String) {
+        parent.addView(TextView(this).apply {
+            text = label
+            textSize = 18f
+            setTextColor(0xFFE8B577.toInt())
+            setPadding(0, dp(16), 0, dp(6))
+        })
+    }
+
+    private fun addSpinner(parent: LinearLayout, options: List<String>, key: String) {
+        val spinner = Spinner(this)
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, options)
+        val selected = options.indexOf(prefs.getString(key, options.first())).coerceAtLeast(0)
+        spinner.setSelection(selected)
+        spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parentView: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                prefs.edit().putString(key, options[position]).apply()
+            }
+            override fun onNothingSelected(parentView: android.widget.AdapterView<*>?) {}
+        }
+        parent.addView(spinner)
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 }

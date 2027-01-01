@@ -61,7 +61,7 @@ class MainActivity : Activity() {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                     val value = progress + 40
                     heightLabel.text = "$value dp"
-                    seek.contentDescription = "ارتفاع المفاتيح: $value نقطة"
+                    seekBar?.contentDescription = "ارتفاع المفاتيح: $value نقطة"
                     prefs.edit().putInt("key_height", value).apply()
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}

@@ -216,20 +216,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         loadPreferences()
-        val inputType = info?.inputType ?: 0
-        val variation = inputType and InputType.TYPE_MASK_VARIATION
-        val inputClass = inputType and InputType.TYPE_MASK_CLASS
-        sensitiveInput = inputClass != InputType.TYPE_CLASS_TEXT ||
-            (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0 ||
-            ((info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0 ||
-            variation in setOf(
-                InputType.TYPE_TEXT_VARIATION_PASSWORD,
-                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
-                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
-                InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
-                InputType.TYPE_TEXT_VARIATION_URI
-            )
+        sensitiveInput = InputFieldPolicy.isSensitive(info?.inputType ?: 0, info?.imeOptions ?: 0)
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.removePrimaryClipChangedListener(this)
         if (!sensitiveInput) clipboard.addPrimaryClipChangedListener(this)

@@ -597,6 +597,8 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     }
 
     private fun chooseSuggestion(word: String, root: LinearLayout) {
+        // A suggestion view can outlive the editor field that created it; re-check privacy at click time.
+        if (sensitiveInput || !suggestionsEnabled()) return
         val ic = currentInputConnection ?: return
         val old = currentWord()
         if (old.isNotEmpty()) ic.deleteSurroundingText(old.length, 0)

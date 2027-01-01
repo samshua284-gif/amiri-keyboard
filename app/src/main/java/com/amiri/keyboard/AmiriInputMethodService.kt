@@ -617,6 +617,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         suggestions.take(3).forEach { word ->
             val item = TextView(this).apply {
                 text = word; textSize = 16f; gravity = Gravity.CENTER; typeface = keyTypeface; setTextColor(ink)
+                contentDescription = "اقتراح كلمة: $word"
                 setOnClickListener { chooseSuggestion(word, root) }
             }
             row.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))

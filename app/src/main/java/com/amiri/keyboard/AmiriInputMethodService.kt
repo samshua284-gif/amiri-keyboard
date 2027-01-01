@@ -786,6 +786,9 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             val item = TextView(this).apply {
                 text = entry.replace("\\n", " "); maxLines = 2; textSize = 15f
                 contentDescription = "عنصر من الحافظة؛ اضغط لإدراجه واضغط مطولاً لحذفه"
+                isFocusable = true
+                isClickable = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 setTextColor(ink); setPadding(dp(10), dp(10), dp(10), dp(10))
                 setOnClickListener {
                     // Re-check at activation time because the popup may outlive its original input field.

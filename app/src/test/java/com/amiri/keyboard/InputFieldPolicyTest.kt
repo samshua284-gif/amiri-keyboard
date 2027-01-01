@@ -31,6 +31,7 @@ class InputFieldPolicyTest {
         }
         assertTrue(InputFieldPolicy.isSensitive(InputType.TYPE_CLASS_NUMBER, 0))
         assertTrue(InputFieldPolicy.isSensitive(InputType.TYPE_CLASS_PHONE, 0))
+        assertTrue(InputFieldPolicy.isSensitive(InputType.TYPE_CLASS_DATETIME, 0))
     }
 
     @Test

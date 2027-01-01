@@ -71,4 +71,37 @@ class LocalSuggestionEngineTest {
         assertEquals(null, LocalSuggestionEngine.correct("keyboard", true))
         assertEquals(null, LocalSuggestionEngine.correct("", true))
     }
+
+    @Test
+    fun ranksLearnedEnglishWordsAndKeepsSuggestionLimit() {
+        val suggestions = LocalSuggestionEngine.suggest(
+            "hel",
+            true,
+            setOf("helicopter", "hello", "help")
+        )
+
+        assertEquals("hel", suggestions.first())
+        assertEquals(listOf("hel", "help", "hello"), suggestions)
+        assertTrue(suggestions.size <= 3)
+    }
+
+    @Test
+    fun collapsesArabicLearnedSpellingsThatNormalizeToTheSameWord() {
+        val suggestions = LocalSuggestionEngine.suggest(
+            "ال",
+            false,
+            setOf("أَلْف", "الف")
+        )
+        val normalizedCandidates = suggestions.drop(1)
+            .map { LocalSuggestionEngine.normalizeForLearning(it, false) }
+
+        assertEquals(normalizedCandidates.distinct(), normalizedCandidates)
+        assertTrue(suggestions.size <= 3)
+    }
+
+    @Test
+    fun keepsArabicCorrectionMatchingIndependentOfDiacritics() {
+        assertEquals("هذا", LocalSuggestionEngine.correct("هَاذا", false))
+        assertEquals("إن شاء الله", LocalSuggestionEngine.correct("انشاءالله", false))
+    }
 }

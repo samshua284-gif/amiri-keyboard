@@ -512,7 +512,12 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             "ABC" -> "لوحة الحروف"
             "مسافة" -> "مسافة"
             "🌐" -> "تبديل اللغة"
-            else -> label
+            else -> when {
+                label.length == 1 && label[0].isDigit() -> "إدراج الرقم $label"
+                label.length == 1 && label[0].isLetter() -> "إدراج الحرف $label"
+                label.length == 1 -> "إدراج الرمز $label"
+                else -> label
+            }
         }
         isAllCaps = false
         textSize = if (label.length > 1) 15f else 22f

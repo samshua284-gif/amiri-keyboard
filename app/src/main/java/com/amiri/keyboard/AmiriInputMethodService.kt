@@ -167,6 +167,39 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         loadPreferences()
     }
 
+    /**
+     * Apply the new editor's privacy policy as soon as its input session starts.
+     * onStartInputView can happen later (or be skipped during some view transitions),
+     * so waiting for it could leave clipboard capture active for the previous editor.
+     */
+    private fun updateInputPrivacy(info: EditorInfo?) {
+        sensitiveInput = InputFieldPolicy.isSensitive(info?.inputType ?: 0, info?.imeOptions ?: 0)
+        dismissClipboardPopup()
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.removePrimaryClipChangedListener(this)
+        if (!sensitiveInput) clipboard.addPrimaryClipChangedListener(this)
+    }
+
+    override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        // Set the guard before calling framework code so any queued callback is harmless.
+        sensitiveInput = InputFieldPolicy.isSensitive(
+            attribute?.inputType ?: 0,
+            attribute?.imeOptions ?: 0
+        )
+        dismissClipboardPopup()
+        super.onStartInput(attribute, restarting)
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.removePrimaryClipChangedListener(this)
+        if (!sensitiveInput) clipboard.addPrimaryClipChangedListener(this)
+    }
+
+    override fun onFinishInput() {
+        sensitiveInput = true
+        dismissClipboardPopup()
+        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(this)
+        super.onFinishInput()
+    }
+
     override fun onDestroy() {
         // Close the capture window before unregistering so a queued clipboard callback cannot
         // persist text after the keyboard has left the active input view.
@@ -229,10 +262,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         super.onStartInputView(info, restarting)
         dismissClipboardPopup()
         loadPreferences()
-        sensitiveInput = InputFieldPolicy.isSensitive(info?.inputType ?: 0, info?.imeOptions ?: 0)
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.removePrimaryClipChangedListener(this)
-        if (!sensitiveInput) clipboard.addPrimaryClipChangedListener(this)
+        updateInputPrivacy(info)
         updateAutoCapitalization()
         keyboard?.let { refreshKeyboard(it) }
     }

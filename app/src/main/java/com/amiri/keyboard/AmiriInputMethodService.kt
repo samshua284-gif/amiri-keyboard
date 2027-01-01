@@ -185,20 +185,21 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             .getString("clipboard_history", "").orEmpty()
         if (raw.isBlank()) return emptyList()
         if (raw.startsWith("v2\n")) {
-            return raw.removePrefix("v2\n").split('\n').mapNotNull { encoded ->
+            val decodedEntries = raw.removePrefix("v2\n").split('\n').mapNotNull { encoded ->
                 try {
                     String(Base64.decode(encoded, Base64.NO_WRAP), Charsets.UTF_8)
                 } catch (_: IllegalArgumentException) {
                     null
                 }
-            }.filter { it.isNotBlank() }.take(20)
+            }
+            return ClipboardHistoryPolicy.normalize(decodedEntries)
         }
         // Read older history entries and migrate them on the next save.
-        return raw.split("\\\\n").filter { it.isNotBlank() }.take(20)
+        return ClipboardHistoryPolicy.normalize(raw.split("\\\\n"))
     }
 
     private fun persistClipboardEntries(entries: List<String>) {
-        val encoded = entries.take(20).map {
+        val encoded = ClipboardHistoryPolicy.normalize(entries).map {
             Base64.encodeToString(it.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         }
         getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).edit()
@@ -206,9 +207,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     }
 
     private fun saveClipboardEntry(value: String) {
-        if (value.isBlank() || value.length > 10000) return
-        val entries = (listOf(value) + clipboardEntries().filterNot { it == value }).take(20)
-        persistClipboardEntries(entries)
+        persistClipboardEntries(ClipboardHistoryPolicy.add(clipboardEntries(), value))
     }
 
     override fun onCreateInputView(): View = buildKeyboard()

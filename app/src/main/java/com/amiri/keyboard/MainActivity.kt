@@ -170,6 +170,7 @@ class MainActivity : Activity() {
     private fun addPreferenceSwitch(parent: LinearLayout, label: String, key: String, defaultValue: Boolean, invert: Boolean = false) {
         val toggle = Switch(this).apply {
             text = label
+            contentDescription = label
             textSize = 16f
             setTextColor(0xFFF5F0E6.toInt())
             isChecked = if (invert) !prefs.getBoolean(key, defaultValue) else prefs.getBoolean(key, defaultValue)

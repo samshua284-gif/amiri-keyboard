@@ -549,6 +549,9 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                 else -> label
             }
             typeface = keyTypeface
+            isFocusable = true
+            isClickable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             setTextColor(ink); setOnClickListener { action() }
         }
         row.addView(view, LinearLayout.LayoutParams(0, -1, 1f))

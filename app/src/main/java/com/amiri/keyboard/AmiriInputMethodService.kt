@@ -539,6 +539,9 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         stateListAnimator = null
         minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
         setPadding(0, 0, 0, 0)
+        isFocusable = true
+        isClickable = true
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
     }
 
     private fun addTool(row: LinearLayout, label: String, action: () -> Unit) {
@@ -610,6 +613,9 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             val item = TextView(this).apply {
                 text = word; textSize = 16f; gravity = Gravity.CENTER; typeface = keyTypeface; setTextColor(ink)
                 contentDescription = "اقتراح كلمة: $word"
+                isFocusable = true
+                isClickable = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 setOnClickListener { chooseSuggestion(word, root) }
             }
             row.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))
@@ -633,6 +639,9 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             val item = TextView(this).apply {
                 text = word; textSize = 16f; gravity = Gravity.CENTER; typeface = keyTypeface; setTextColor(ink)
                 contentDescription = "اقتراح كلمة: $word"
+                isFocusable = true
+                isClickable = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 setOnClickListener { chooseSuggestion(word, root) }
             }
             row.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))

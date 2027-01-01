@@ -53,12 +53,15 @@ class MainActivity : Activity() {
             textSize = 14f
         }
         val seek = SeekBar(this).apply {
+            contentDescription = "ارتفاع المفاتيح"
             max = 24
             progress = (prefs.getInt("key_height", 51) - 40).coerceIn(0, 24)
+            contentDescription = "ارتفاع المفاتيح: ${progress + 40} نقطة"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                     val value = progress + 40
                     heightLabel.text = "$value dp"
+                    seek.contentDescription = "ارتفاع المفاتيح: $value نقطة"
                     prefs.edit().putInt("key_height", value).apply()
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
@@ -173,7 +176,9 @@ class MainActivity : Activity() {
     }
 
     private fun addSpinner(parent: LinearLayout, options: List<String>, key: String) {
-        val spinner = Spinner(this)
+        val spinner = Spinner(this).apply {
+            contentDescription = if (key == "font") "اختيار خط لوحة المفاتيح" else "اختيار مظهر لوحة المفاتيح"
+        }
         spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, options)
         val selected = options.indexOf(prefs.getString(key, options.first())).coerceAtLeast(0)
         spinner.setSelection(selected)

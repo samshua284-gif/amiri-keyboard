@@ -40,6 +40,12 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     private var vibration = true
     private var unicodeLatinStyle = false
     private var sensitiveInput = false
+    private var clipboardPopup: PopupWindow? = null
+
+    private fun dismissClipboardPopup() {
+        clipboardPopup?.dismiss()
+        clipboardPopup = null
+    }
 
     private fun suggestionsEnabled() = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
         .getBoolean("suggestions_enabled", true)
@@ -165,6 +171,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         // Close the capture window before unregistering so a queued clipboard callback cannot
         // persist text after the keyboard has left the active input view.
         sensitiveInput = true
+        dismissClipboardPopup()
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(this)
         super.onDestroy()
     }
@@ -172,6 +179,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     override fun onFinishInputView(finishingInput: Boolean) {
         // A listener callback may already be queued when the input view is dismissed.
         sensitiveInput = true
+        dismissClipboardPopup()
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(this)
         super.onFinishInputView(finishingInput)
     }
@@ -219,6 +227,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        dismissClipboardPopup()
         loadPreferences()
         sensitiveInput = InputFieldPolicy.isSensitive(info?.inputType ?: 0, info?.imeOptions ?: 0)
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -751,6 +760,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
 
     private fun showClipboardManager(anchor: View) {
         if (sensitiveInput) return
+        dismissClipboardPopup()
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), dp(8), dp(10), dp(8))
@@ -797,6 +807,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             setTextColor(ink); setPadding(dp(8), dp(8), dp(8), dp(8))
             setOnClickListener {
+                if (sensitiveInput) return@setOnClickListener
                 getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).edit().remove("clipboard_history").apply()
                 showClipboardManager(anchor)
             }
@@ -820,6 +831,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                     keyboard?.let { refreshSuggestions(it) }
                 }
                 setOnLongClickListener {
+                    if (sensitiveInput) return@setOnLongClickListener true
                     persistClipboardEntries(clipboardEntries().filterNot { it == entry })
                     showClipboardManager(anchor)
                     true
@@ -836,6 +848,8 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             elevation = dp(10).toFloat()
             setBackgroundDrawable(rounded(special, 12))
         }
+        clipboardPopup = popup
+        popup.setOnDismissListener { if (clipboardPopup === popup) clipboardPopup = null }
         popup.showAsDropDown(anchor, 0, -dp(240), Gravity.TOP)
     }
 

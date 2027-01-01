@@ -502,6 +502,16 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
 
     private fun keyButton(label: String, isSpecial: Boolean): Button = Button(this).apply {
         text = label
+        contentDescription = when (label) {
+            "⌫" -> "حذف الحرف"
+            "⇧" -> "تبديل الأحرف الكبيرة"
+            "↵" -> "إدخال أو تنفيذ"
+            "?123" -> "لوحة الأرقام والرموز"
+            "ABC" -> "لوحة الحروف"
+            "مسافة" -> "مسافة"
+            "🌐" -> "تبديل اللغة"
+            else -> label
+        }
         isAllCaps = false
         textSize = if (label.length > 1) 15f else 22f
         typeface = keyTypeface
@@ -521,6 +531,16 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     private fun addTool(row: LinearLayout, label: String, action: () -> Unit) {
         val view = TextView(this).apply {
             text = label; textSize = 21f; gravity = Gravity.CENTER
+            contentDescription = when (label) {
+                "⋯" -> "المزيد من خيارات لوحة المفاتيح"
+                "☺" -> "فتح لوحة الإيموجي"
+                "⚙" -> "إعدادات لوحة المفاتيح"
+                "▣" -> "الحافظة"
+                "←" -> "تحريك المؤشر لليسار"
+                "→" -> "تحريك المؤشر لليمين"
+                "🌐" -> "تبديل اللغة"
+                else -> label
+            }
             typeface = keyTypeface
             setTextColor(ink); setOnClickListener { action() }
         }

@@ -20,6 +20,6 @@ internal object ClipboardHistoryPolicy {
 
     fun add(entries: Iterable<String>, value: String): List<String> {
         if (value.isBlank() || value.length > MAX_ENTRY_LENGTH) return normalize(entries)
-        return normalize(sequenceOf(value) + entries.filterNot { it == value })
+        return normalize(listOf(value) + entries.filterNot { it == value })
     }
 }

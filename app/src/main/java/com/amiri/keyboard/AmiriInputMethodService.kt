@@ -331,6 +331,9 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                 val item = TextView(this).apply {
                     text = emoji; textSize = 23f; gravity = Gravity.CENTER
                     contentDescription = "إدراج رمز تعبيري $emoji"
+                    isFocusable = true
+                    isClickable = true
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                     setOnClickListener { currentInputConnection?.commitText(emoji, 1) }
                 }
                 emojiRow.addView(item, LinearLayout.LayoutParams(0, dp(42), 1f))

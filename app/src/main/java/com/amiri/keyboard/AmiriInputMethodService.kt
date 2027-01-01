@@ -261,6 +261,11 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             Typeface.SERIF
         }
         when (prefs.getString("theme", "Vintage")) {
+            "Olive" -> {
+                ink = Color.rgb(39, 54, 42); keyText = Color.rgb(247, 245, 229)
+                panel = Color.rgb(151, 163, 132); accent = Color.rgb(222, 190, 112)
+                special = Color.rgb(65, 82, 59)
+            }
             "Vintage" -> {
                 ink = Color.rgb(238, 229, 207); keyText = Color.rgb(53, 42, 31)
                 panel = Color.rgb(66, 48, 34); accent = Color.rgb(190, 139, 76)

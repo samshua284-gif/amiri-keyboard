@@ -96,6 +96,8 @@ class MainActivity : Activity() {
         val clearLearning = Button(this).apply {
             text = "مسح الكلمات المتعلّمة"
             contentDescription = "مسح قاموس الكلمات وانتقالات الكلمات المتعلّمة محلياً"
+            isFocusable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("مسح التعلّم المحلي؟")
@@ -137,11 +139,15 @@ class MainActivity : Activity() {
         val enable = Button(this).apply {
             text = "فتح إعدادات لوحات المفاتيح"
             contentDescription = "فتح إعدادات النظام لتفعيل لوحة مفاتيح Amiri"
+            isFocusable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             setOnClickListener { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
         }
         val choose = Button(this).apply {
             text = "اختيار Amiri Keyboard الآن"
             contentDescription = "فتح قائمة اختيار لوحة المفاتيح وتحديد Amiri Keyboard"
+            isFocusable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             setOnClickListener {
                 (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
             }

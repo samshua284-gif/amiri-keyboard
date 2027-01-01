@@ -162,11 +162,16 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     }
 
     override fun onDestroy() {
+        // Close the capture window before unregistering so a queued clipboard callback cannot
+        // persist text after the keyboard has left the active input view.
+        sensitiveInput = true
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(this)
         super.onDestroy()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        // A listener callback may already be queued when the input view is dismissed.
+        sensitiveInput = true
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(this)
         super.onFinishInputView(finishingInput)
     }

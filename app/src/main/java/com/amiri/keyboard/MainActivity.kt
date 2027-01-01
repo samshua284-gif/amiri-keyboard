@@ -182,15 +182,18 @@ class MainActivity : Activity() {
     }
 
     private fun addSpinner(parent: LinearLayout, options: List<String>, key: String) {
+        val spinnerLabel = if (key == "font") "خط لوحة المفاتيح" else "مظهر لوحة المفاتيح"
         val spinner = Spinner(this).apply {
-            contentDescription = if (key == "font") "اختيار خط لوحة المفاتيح" else "اختيار مظهر لوحة المفاتيح"
+            contentDescription = "اختيار $spinnerLabel"
         }
         spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, options)
         val selected = options.indexOf(prefs.getString(key, options.first())).coerceAtLeast(0)
         spinner.setSelection(selected)
+        spinner.contentDescription = "$spinnerLabel الحالي: ${options[selected]}"
         spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parentView: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 prefs.edit().putString(key, options[position]).apply()
+                spinner.contentDescription = "$spinnerLabel الحالي: ${options[position]}"
             }
             override fun onNothingSelected(parentView: android.widget.AdapterView<*>?) {}
         }

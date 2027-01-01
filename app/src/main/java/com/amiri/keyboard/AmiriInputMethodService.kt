@@ -330,6 +330,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             listOf("😀", "😂", "🥰", "😍", "😊", "😭", "👍", "❤️", "🙏", "🔥").forEach { emoji ->
                 val item = TextView(this).apply {
                     text = emoji; textSize = 23f; gravity = Gravity.CENTER
+                    contentDescription = "إدراج رمز تعبيري $emoji"
                     setOnClickListener { currentInputConnection?.commitText(emoji, 1) }
                 }
                 emojiRow.addView(item, LinearLayout.LayoutParams(0, dp(42), 1f))
@@ -593,6 +594,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         suggestions.take(3).forEach { word ->
             val item = TextView(this).apply {
                 text = word; textSize = 16f; gravity = Gravity.CENTER; typeface = keyTypeface; setTextColor(ink)
+                contentDescription = "اقتراح كلمة: $word"
                 setOnClickListener { chooseSuggestion(word, root) }
             }
             row.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))

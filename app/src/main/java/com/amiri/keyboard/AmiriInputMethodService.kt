@@ -460,6 +460,9 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             val choice = TextView(this).apply {
                 text = character
                 contentDescription = "إدراج $character"
+                isFocusable = true
+                isClickable = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 textSize = 23f
                 gravity = Gravity.CENTER
                 typeface = keyTypeface

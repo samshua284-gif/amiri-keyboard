@@ -456,6 +456,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         choices.forEach { character ->
             val choice = TextView(this).apply {
                 text = character
+                contentDescription = "إدراج $character"
                 textSize = 23f
                 gravity = Gravity.CENTER
                 typeface = keyTypeface

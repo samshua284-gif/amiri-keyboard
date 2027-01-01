@@ -68,7 +68,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             .trim('.', ',', '،', '!', '?', '؟', ';', ':', '"', '\'', '(', ')', '[', ']')
 
     private fun learnedNextWords(previousWord: String): List<String> {
-        if (sensitiveInput || !suggestionsEnabled() || previousWord.isBlank()) return emptyList()
+        if (!LearningPolicy.canUseLearnedData(learningEnabled(), suggestionsEnabled(), sensitiveInput) || previousWord.isBlank()) return emptyList()
         val normalizedPrevious = LocalSuggestionEngine.normalizeForLearning(previousWord, english)
         if (normalizedPrevious.isBlank()) return emptyList()
         val prefix = "next_${if (english) "en" else "ar"}_"
@@ -88,7 +88,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     }
 
     private fun learnedContextNextWords(context: String): List<String> {
-        if (sensitiveInput || !suggestionsEnabled()) return emptyList()
+        if (!LearningPolicy.canUseLearnedData(learningEnabled(), suggestionsEnabled(), sensitiveInput)) return emptyList()
         val tokens = context.trimEnd().split(Regex("\\s+"))
             .map { it.trim { ch -> ch in ".,،!?؟;:\"'()[]" } }
             .filter { it.isNotBlank() }

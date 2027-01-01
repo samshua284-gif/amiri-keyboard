@@ -706,6 +706,8 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                 text = label; textSize = 14f; gravity = Gravity.CENTER
                 setTextColor(ink); setPadding(dp(12), dp(8), dp(12), dp(8))
                 setOnClickListener {
+                    // Clipboard popups can remain visible after the editor changes; never act in a sensitive field.
+                    if (sensitiveInput) return@setOnClickListener
                     val selected = if (id == android.R.id.cut || id == android.R.id.copy)
                         currentInputConnection?.getSelectedText(0)?.toString().orEmpty() else ""
                     currentInputConnection?.performContextMenuAction(id)
@@ -719,7 +721,10 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         val paste = TextView(this).apply {
             text = "لصق"; textSize = 14f; gravity = Gravity.CENTER
             setTextColor(ink); setPadding(dp(12), dp(8), dp(12), dp(8))
-            setOnClickListener { pasteClipboard() }
+            setOnClickListener {
+                if (sensitiveInput) return@setOnClickListener
+                pasteClipboard()
+            }
         }
         actions.addView(paste, LinearLayout.LayoutParams(0, dp(42), 1f))
         val clear = TextView(this).apply {
@@ -738,9 +743,10 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                 text = entry.replace("\\n", " "); maxLines = 2; textSize = 15f
                 setTextColor(ink); setPadding(dp(10), dp(10), dp(10), dp(10))
                 setOnClickListener {
+                    // Re-check at activation time because the popup may outlive its original input field.
+                    if (sensitiveInput) return@setOnClickListener
                     currentInputConnection?.commitText(formatLatin(entry), 1)
                     saveClipboardEntry(entry)
-                    (parent as? View)?.let { }
                     keyboard?.let { refreshSuggestions(it) }
                 }
                 setOnLongClickListener {

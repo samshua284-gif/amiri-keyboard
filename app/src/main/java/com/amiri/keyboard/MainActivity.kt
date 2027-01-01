@@ -73,6 +73,7 @@ class MainActivity : Activity() {
         pad.addView(seek)
         val vibrationSwitch = Switch(this).apply {
             text = "اهتزاز خفيف عند الضغط"
+            contentDescription = "تفعيل أو إيقاف الاهتزاز عند الضغط على المفاتيح"
             textSize = 16f
             setTextColor(0xFFF5F0E6.toInt())
             isChecked = prefs.getBoolean("vibration", true)
@@ -94,6 +95,7 @@ class MainActivity : Activity() {
         pad.addView(learningNote)
         val clearLearning = Button(this).apply {
             text = "مسح الكلمات المتعلّمة"
+            contentDescription = "مسح قاموس الكلمات وانتقالات الكلمات المتعلّمة محلياً"
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("مسح التعلّم المحلي؟")
@@ -115,6 +117,7 @@ class MainActivity : Activity() {
         addSection(pad, "تنسيق النص اللاتيني")
         val unicodeStyleSwitch = Switch(this).apply {
             text = "زخرفة Unicode للحروف اللاتينية"
+            contentDescription = "تفعيل أو إيقاف زخرفة الحروف اللاتينية بنمط Unicode"
             textSize = 16f
             setTextColor(0xFFF5F0E6.toInt())
             isChecked = prefs.getBoolean("unicode_latin_style", false)
@@ -133,10 +136,12 @@ class MainActivity : Activity() {
         addSection(pad, "تفعيل لوحة المفاتيح")
         val enable = Button(this).apply {
             text = "فتح إعدادات لوحات المفاتيح"
+            contentDescription = "فتح إعدادات النظام لتفعيل لوحة مفاتيح Amiri"
             setOnClickListener { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
         }
         val choose = Button(this).apply {
             text = "اختيار Amiri Keyboard الآن"
+            contentDescription = "فتح قائمة اختيار لوحة المفاتيح وتحديد Amiri Keyboard"
             setOnClickListener {
                 (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
             }

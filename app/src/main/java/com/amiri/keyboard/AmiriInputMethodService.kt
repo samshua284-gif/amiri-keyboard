@@ -746,6 +746,8 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                 text = label; textSize = 14f; gravity = Gravity.CENTER
                 contentDescription = if (label == "نسخ") "نسخ النص المحدد" else "قص النص المحدد"
                 isFocusable = true
+                isClickable = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 setTextColor(ink); setPadding(dp(12), dp(8), dp(12), dp(8))
                 setOnClickListener {
                     // Clipboard popups can remain visible after the editor changes; never act in a sensitive field.
@@ -763,6 +765,8 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         val paste = TextView(this).apply {
             text = "لصق"; textSize = 14f; gravity = Gravity.CENTER
             contentDescription = "لصق محتوى الحافظة"; isFocusable = true
+            isClickable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             setTextColor(ink); setPadding(dp(12), dp(8), dp(12), dp(8))
             setOnClickListener {
                 if (sensitiveInput) return@setOnClickListener
@@ -773,6 +777,8 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         val clear = TextView(this).apply {
             text = "مسح السجل"; textSize = 13f; gravity = Gravity.CENTER
             contentDescription = "مسح سجل الحافظة المحفوظ"; isFocusable = true
+            isClickable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             setTextColor(ink); setPadding(dp(8), dp(8), dp(8), dp(8))
             setOnClickListener {
                 getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).edit().remove("clipboard_history").apply()

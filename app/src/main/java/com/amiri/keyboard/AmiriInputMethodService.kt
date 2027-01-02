@@ -273,21 +273,22 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         if (sensitiveInput) return emptyList()
         val encoded = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
             .getString("recent_emojis_v1", "").orEmpty()
-        return encoded.split('\n').mapNotNull { value ->
+        val decoded = encoded.split('\n').mapNotNull { value ->
             if (value.isBlank()) null else try {
                 String(Base64.decode(value, Base64.NO_WRAP), Charsets.UTF_8)
             } catch (_: IllegalArgumentException) {
                 null
             }
-        }.distinct().take(20)
+        }
+        return RecentEmojiHistoryPolicy.normalize(decoded)
     }
 
     private fun rememberEmoji(emoji: String) {
         if (sensitiveInput || emoji.isBlank()) return
-        val updated = (listOf(emoji) + recentEmojis()).distinct().take(20)
+        val updated = RecentEmojiHistoryPolicy.add(recentEmojis(), emoji)
         val encoded = updated.map {
             Base64.encodeToString(it.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-        }.joinToString("\\n")
+        }.joinToString("\n")
         getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).edit()
             .putString("recent_emojis_v1", encoded).apply()
     }

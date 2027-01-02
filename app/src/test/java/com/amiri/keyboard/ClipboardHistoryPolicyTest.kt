@@ -43,7 +43,7 @@ class ClipboardHistoryPolicyTest {
     fun decodesLegacyEscapedNewlineEntriesInOriginalOrder() {
         assertEquals(
             listOf("first", "second", "third"),
-            ClipboardHistoryPolicy.decodeLegacy("first\\nsecond\\nthird")
+            ClipboardHistoryPolicy.decodeLegacy("first\\\\nsecond\\\\nthird")
         )
     }
 

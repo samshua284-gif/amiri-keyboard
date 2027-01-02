@@ -498,7 +498,6 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         listOf("َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ", "ّ", "ٰ", "ٓ")
 
     private fun showArabicAlternates(anchor: View, base: String) {
-        if (sensitiveInput) return
         dismissAlternatesPopup()
         // Long-press offers letter variants and common Arabic marks, including all tanween forms.
         val choices = (listOf(base) + arabicAlternates(base) + arabicDiacritics()).distinct()
@@ -528,10 +527,8 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                 setShadowLayer(1.2f, 0f, dp(1).toFloat(), Color.argb(72, 0, 0, 0))
                 setPadding(dp(9), 0, dp(9), 0)
                 setOnClickListener {
-                    if (sensitiveInput) {
-                        popup.dismiss()
-                        return@setOnClickListener
-                    }
+                    // Alternate characters are direct keyboard input, not learned or clipboard data.
+                    // Keep them available in password and other sensitive fields as well.
                     currentInputConnection?.commitText(character, 1)
                     popup.dismiss()
                     keyboard?.let { refreshSuggestions(it) }

@@ -48,6 +48,30 @@ class MainActivity : Activity() {
         addSection(pad, "المظهر")
         addSpinner(pad, listOf("Vintage", "Olive", "Midnight", "Ocean", "Rose"), "theme")
         addPreferenceSwitch(pad, "إظهار زر ورموز الإيموجي", "hide_emoji", false, invert = true)
+        val emojiHistoryNote = TextView(this).apply {
+            text = "يُحفظ سجل آخر 20 رمزاً مستخدماً على هذا الجهاز فقط، ولا يُسجّل في الحقول الحساسة."
+            textSize = 13f
+            setTextColor(0xFFD4D0C5.toInt())
+            setPadding(0, dp(4), 0, dp(6))
+        }
+        pad.addView(emojiHistoryNote)
+        val clearEmojiHistory = Button(this).apply {
+            text = "مسح الرموز المستخدمة مؤخراً"
+            contentDescription = "حذف سجل الرموز التعبيرية المستخدمة مؤخراً من هذا الجهاز"
+            isFocusable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("مسح سجل الإيموجي؟")
+                    .setMessage("سيتم حذف الرموز التعبيرية المستخدمة مؤخراً من هذا الجهاز. لا يمكن التراجع عن ذلك.")
+                    .setNegativeButton("إلغاء", null)
+                    .setPositiveButton("مسح") { _, _ ->
+                        prefs.edit().remove("recent_emojis_v1").apply()
+                    }
+                    .show()
+            }
+        }
+        pad.addView(clearEmojiHistory)
         addSection(pad, "ارتفاع المفاتيح")
         val heightLabel = TextView(this).apply {
             setTextColor(0xFFF5F0E6.toInt())

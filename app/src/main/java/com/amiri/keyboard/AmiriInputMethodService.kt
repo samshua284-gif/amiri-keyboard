@@ -41,10 +41,16 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     private var unicodeLatinStyle = false
     private var sensitiveInput = false
     private var clipboardPopup: PopupWindow? = null
+    private var alternatesPopup: PopupWindow? = null
 
     private fun dismissClipboardPopup() {
         clipboardPopup?.dismiss()
         clipboardPopup = null
+    }
+
+    private fun dismissAlternatesPopup() {
+        alternatesPopup?.dismiss()
+        alternatesPopup = null
     }
 
     private fun suggestionsEnabled() = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
@@ -187,6 +193,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             attribute?.imeOptions ?: 0
         )
         dismissClipboardPopup()
+        dismissAlternatesPopup()
         super.onStartInput(attribute, restarting)
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.removePrimaryClipChangedListener(this)
@@ -196,6 +203,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     override fun onFinishInput() {
         sensitiveInput = true
         dismissClipboardPopup()
+        dismissAlternatesPopup()
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(this)
         super.onFinishInput()
     }
@@ -205,6 +213,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         // persist text after the keyboard has left the active input view.
         sensitiveInput = true
         dismissClipboardPopup()
+        dismissAlternatesPopup()
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(this)
         super.onDestroy()
     }
@@ -213,6 +222,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         // A listener callback may already be queued when the input view is dismissed.
         sensitiveInput = true
         dismissClipboardPopup()
+        dismissAlternatesPopup()
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(this)
         super.onFinishInputView(finishingInput)
     }
@@ -261,6 +271,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         dismissClipboardPopup()
+        dismissAlternatesPopup()
         loadPreferences()
         updateInputPrivacy(info)
         updateAutoCapitalization()
@@ -487,6 +498,8 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         listOf("َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ", "ّ", "ٰ", "ٓ")
 
     private fun showArabicAlternates(anchor: View, base: String) {
+        if (sensitiveInput) return
+        dismissAlternatesPopup()
         // Long-press offers letter variants and common Arabic marks, including all tanween forms.
         val choices = (listOf(base) + arabicAlternates(base) + arabicDiacritics()).distinct()
         val strip = LinearLayout(this).apply {
@@ -515,6 +528,10 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                 setShadowLayer(1.2f, 0f, dp(1).toFloat(), Color.argb(72, 0, 0, 0))
                 setPadding(dp(9), 0, dp(9), 0)
                 setOnClickListener {
+                    if (sensitiveInput) {
+                        popup.dismiss()
+                        return@setOnClickListener
+                    }
                     currentInputConnection?.commitText(character, 1)
                     popup.dismiss()
                     keyboard?.let { refreshSuggestions(it) }
@@ -522,6 +539,8 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             }
             strip.addView(choice, LinearLayout.LayoutParams(-2, -1))
         }
+        alternatesPopup = popup
+        popup.setOnDismissListener { if (alternatesPopup === popup) alternatesPopup = null }
         popup.showAsDropDown(anchor, 0, -dp(58), Gravity.TOP)
     }
 

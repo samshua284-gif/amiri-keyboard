@@ -1,34 +1,30 @@
 package com.amiri.keyboard
 
 /**
- * Finds the UTF-16 length of the extended grapheme cluster immediately before the cursor.
- *
- * This deliberately handles the sequences most commonly split by keyboard backspace:
- * combining marks, variation selectors, emoji modifiers, keycaps, regional-indicator
- * flags, emoji tag sequences, and emoji joined with ZERO WIDTH JOINER.
+ * UTF-16 length of the extended grapheme cluster immediately before the cursor.
+ * Covers combining marks, variation selectors, emoji modifiers, keycaps, flags,
+ * emoji tag characters, and ZWJ-linked emoji sequences.
  */
 internal object UnicodeBackspacePolicy {
     fun utf16UnitsToDelete(beforeCursor: String): Int {
         if (beforeCursor.isEmpty()) return 0
-
-        var start = beforeCursor.length
 
         fun codePointBefore(index: Int): Pair<Int, Int> {
             val cp = Character.codePointBefore(beforeCursor, index)
             return cp to (index - Character.charCount(cp))
         }
 
-        fun isExtend(codePoint: Int): Boolean {
-            val type = Character.getType(codePoint)
+        fun isExtend(cp: Int): Boolean {
+            val type = Character.getType(cp)
             return type == Character.NON_SPACING_MARK.toInt() ||
                 type == Character.COMBINING_SPACING_MARK.toInt() ||
                 type == Character.ENCLOSING_MARK.toInt() ||
-                codePoint in 0xFE00..0xFE0F ||
-                codePoint in 0xE0100..0xE01EF ||
-                codePoint in 0x1F3FB..0x1F3FF ||
-                codePoint == 0x20E3 ||
-                codePoint in 0xE0020..0xE007F
+                cp in 0xFE00..0xFE0F || cp in 0xE0100..0xE01EF ||
+                cp in 0x1F3FB..0x1F3FF || cp == 0x20E3 ||
+                cp in 0xE0020..0xE007F
         }
+
+        var start = beforeCursor.length
 
         fun consumeExtenders() {
             while (start > 0) {
@@ -38,46 +34,34 @@ internal object UnicodeBackspacePolicy {
             }
         }
 
+        // First consume marks/selectors/modifiers attached to the final base.
         consumeExtenders()
+        if (start == 0) return beforeCursor.length
 
-        // A flag is a pair of regional indicators. For an odd-length run, the
-        // final indicator is a standalone cluster under the Unicode pairing rule.
-        if (start > 0) {
-            val (last, lastStart) = codePointBefore(start)
-            if (last in 0x1F1E6..0x1F1FF) {
-                var count = 0
-                var cursor = start
-                while (cursor > 0) {
-                    val (cp, cpStart) = codePointBefore(cursor)
-                    if (cp !in 0x1F1E6..0x1F1FF) break
-                    count++
-                    cursor = cpStart
-                }
-                start = if (count % 2 == 0) lastStart.let {
-                    val (_, pairStart) = codePointBefore(it)
-                    pairStart
-                } else lastStart
-                return beforeCursor.length - start
-            }
+        val (last, lastStart) = codePointBefore(start)
+        start = lastStart
+
+        // Regional indicators pair from the beginning of each consecutive run.
+        if (last in 0x1F1E6..0x1F1FF && start > 0) {
+            val (previous, previousStart) = codePointBefore(start)
+            if (previous in 0x1F1E6..0x1F1FF) start = previousStart
         }
 
-        // Include each preceding base and its extenders across ZWJ boundaries.
+        // A ZWJ joins the preceding base (and its extenders) to this cluster.
         while (start > 0) {
-            val (preceding, precedingStart) = codePointBefore(start)
-            if (preceding != 0x200D) break
-            start = precedingStart
+            val (joiner, joinerStart) = codePointBefore(start)
+            if (joiner != 0x200D) break
+            start = joinerStart
             if (start == 0) break
             val (_, baseStart) = codePointBefore(start)
             start = baseStart
             consumeExtenders()
         }
 
-        // Treat CRLF as one grapheme cluster.
-        if (start > 0) {
-            val (last, lastStart) = codePointBefore(start)
-            if (last == 0x000A && lastStart > 0 && beforeCursor[lastStart - 1] == '\r') {
-                start = lastStart - 1
-            }
+        // CRLF is one grapheme cluster.
+        if (last == 0x000A && start > 0) {
+            val (previous, previousStart) = codePointBefore(start)
+            if (previous == 0x000D) start = previousStart
         }
 
         return beforeCursor.length - start

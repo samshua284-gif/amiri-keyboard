@@ -162,7 +162,19 @@ class MainActivity : Activity() {
             setPadding(0, dp(14), 0, 0)
         }
         pad.addView(note)
-        setContentView(android.widget.ScrollView(this).apply { addView(pad) })
+        val scroll = android.widget.ScrollView(this).apply { addView(pad) }
+        // Android 15 enforces edge-to-edge for apps targeting API 35. Keep settings
+        // controls clear of the status and navigation bars on both gesture and 3-button navigation.
+        scroll.setOnApplyWindowInsetsListener { view, insets ->
+            view.setPadding(
+                view.paddingLeft,
+                insets.systemWindowInsetTop,
+                view.paddingRight,
+                insets.systemWindowInsetBottom
+            )
+            insets
+        }
+        setContentView(scroll)
     }
 
     private fun addSection(parent: LinearLayout, label: String) {

@@ -31,6 +31,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     private var shifted = false
     private var symbols = false
     private var emojiMode = false
+    private var emojiCategory = 0
     private var keyboard: LinearLayout? = null
     private var keyTypeface: Typeface = Typeface.SERIF
     private var ink = Color.rgb(35, 33, 29)
@@ -382,21 +383,70 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(38)))
         addSuggestionRow(root)
         if (emojiMode && !getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).getBoolean("hide_emoji", false)) {
-            val emojiRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-            listOf("😀", "😂", "🥰", "😍", "😊", "😭", "👍", "❤️", "🙏", "🔥").forEach { emoji ->
-                val item = TextView(this).apply {
-                    text = emoji; textSize = 23f; gravity = Gravity.CENTER
-                    contentDescription = "إدراج رمز تعبيري $emoji"
+            val categories = listOf(
+                "😀" to "😀 😃 😄 😁 😆 😅 😂 🤣 🥲 😊 😇 🙂 🙃 😉 😍 🥰 😘 😋 😛 😜 🤪 🤗 🤔 😴 😭 😢 😤 😡 🥳 😎 🤓 🤯 🥺 😷 🤢 🤮 👻 💀 🤖".split(" "),
+                "👋" to "👋 🤚 ✋ 🖖 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 👏 🙌 👐 🤲 🙏 💪 🦾 🦿 🦵 🦶 👂 👃 🧠 👀 👁️ 👅 👄 💅".split(" "),
+                "🐻" to "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦆 🦅 🦉 🐺 🦄 🐝 🦋 🐌 🐞 🐢 🐍 🦎 🐙 🦑 🦀 🐠 🐟 🐬 🐳 🦈 🐘 🦒 🐕 🐈 🦜 🌵 🌲 🌴 🌱 🌿 🍀 🌹 🌻 🌈 ☀️ 🌙 ⭐ 🔥 💧".split(" "),
+                "🍔" to "🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥝 🍅 🍆 🥑 🥦 🥒 🌶️ 🌽 🥕 🥔 🍞 🥐 🧀 🥚 🍳 🥞 🥓 🍗 🌭 🍔 🍟 🍕 🥪 🌮 🌯 🥗 🍝 🍜 🍣 🍱 🍤 🍚 🍰 🎂 🍩 🍪 ☕ 🫖 🍵 🧃 🥤 🧋 🍺 🍷".split(" "),
+                "🚗" to "🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🚚 🚛 🚜 🛵 🏍️ 🚲 🛴 🚏 🛣️ ⛽ 🚨 🚦 ⚓ ⛵ 🚢 ✈️ 🛫 🛬 🚁 🚀 🛸 🌍 🗺️ 🏖️ 🏝️ 🌋 ⛰️ 🏕️ 🏠 🏢 🏥 🏨 🏫 🏰 🕌 🕋 ⛲ 🌆 🌉".split(" "),
+                "⚽" to "⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🎱 🏓 🏸 🏒 🥍 🏏 🥅 ⛳ 🎣 🤿 🥊 🥋 🎿 ⛷️ 🏂 🏋️ 🤼 🤸 ⛹️ 🤺 🏇 🏄 🏊 🚴 🏆 🥇 🥈 🥉 🎯 🎳 🎮 🧩 🎨 🎤 🎧 🎹 🥁 🎸 🎻 🎲".split(" "),
+                "💡" to "❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💔 💕 💞 💖 💗 💘 💝 💯 💢 💥 💫 💦 💨 💬 💭 💤 🔔 🎵 🎶 🔍 🔒 🔑 🔨 🛠️ ⚙️ 🧪 🔬 💉 💊 📱 💻 ⌨️ 📷 📺 ⏰ 📚 ✏️ 📝 📌 📦 🎁 🎈 🎉 ✨ ⚡ ♻️ ✅ ❌ ❓ ❗".split(" ")
+            )
+            val categoryBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            val categoryScroll = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                isFillViewport = true
+                addView(categoryBar)
+            }
+            categories.forEachIndexed { index, category ->
+                val tab = TextView(this).apply {
+                    text = category.first
+                    textSize = 22f
+                    gravity = Gravity.CENTER
+                    contentDescription = "فئة الرموز التعبيرية"
                     isFocusable = true
                     isClickable = true
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                    setOnClickListener { currentInputConnection?.commitText(emoji, 1) }
+                    setTextColor(keyText)
+                    background = rounded(if (index == emojiCategory) special else Color.TRANSPARENT, 8)
+                    setOnClickListener {
+                        emojiCategory = index
+                        refreshKeyboard(root)
+                    }
                 }
-                emojiRow.addView(item, LinearLayout.LayoutParams(0, dp(42), 1f))
+                categoryBar.addView(tab, LinearLayout.LayoutParams(dp(46), dp(38)))
             }
-            root.addView(emojiRow, LinearLayout.LayoutParams(-1, dp(42)))
+            root.addView(categoryScroll, LinearLayout.LayoutParams(-1, dp(38)))
+            val emojiList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            categories.getOrNull(emojiCategory)?.second.orEmpty().chunked(8).forEach { group ->
+                val emojiRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                }
+                group.forEach { emoji ->
+                    val item = TextView(this).apply {
+                        text = emoji
+                        textSize = 25f
+                        gravity = Gravity.CENTER
+                        contentDescription = "إدراج رمز تعبيري " + emoji
+                        isFocusable = true
+                        isClickable = true
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                        setOnClickListener { currentInputConnection?.commitText(emoji, 1) }
+                    }
+                    emojiRow.addView(item, LinearLayout.LayoutParams(0, dp(44), 1f))
+                }
+                emojiList.addView(emojiRow, LinearLayout.LayoutParams(-1, dp(44)))
+            }
+            val emojiScroll = ScrollView(this).apply {
+                isFillViewport = true
+                addView(emojiList)
+            }
+            root.addView(emojiScroll, LinearLayout.LayoutParams(-1, dp(190)))
         }
-
         if (!symbols && !emojiMode) {
             val numberRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL

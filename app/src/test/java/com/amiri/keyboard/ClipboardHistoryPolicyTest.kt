@@ -48,6 +48,11 @@ class ClipboardHistoryPolicyTest {
     }
 
     @Test
+    fun decodesLegacySingleAndDoubledBackslashNewlineSeparators() {
+        assertEquals(listOf("first", "second"), ClipboardHistoryPolicy.decodeLegacy("first\\nsecond"))
+        assertEquals(listOf("first", "second"), ClipboardHistoryPolicy.decodeLegacy("first\\\\nsecond"))
+    }
+    @Test
     fun preservesRealLineSeparatorsInsideLegacyClipboardText() {
         val entry = "first\nsecond\r\n"
         assertEquals(listOf(entry), ClipboardHistoryPolicy.decodeLegacy(entry))

@@ -32,6 +32,6 @@ internal object ClipboardHistoryPolicy {
         if (raw.isEmpty()) return emptyList()
         // The legacy delimiter is the literal backslash+n pair. Real newline
         // characters belong to the copied text and must remain inside an entry.
-        return normalize(raw.split("\\\\n"))
+        return normalize(raw.split(Regex("\\\\+n")))
     }
 }

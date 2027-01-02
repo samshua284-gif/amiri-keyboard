@@ -22,4 +22,15 @@ internal object ClipboardHistoryPolicy {
         if (value.isBlank() || value.length > MAX_ENTRY_LENGTH) return normalize(entries)
         return normalize(listOf(value) + entries.filterNot { it == value })
     }
+
+    /**
+     * Decodes the pre-v2 newline-delimited preference format.
+     * Older versions used the two-character \\n separator; tolerate real line
+     * separators too so partially migrated histories remain recoverable.
+     */
+    fun decodeLegacy(raw: String): List<String> {
+        if (raw.isEmpty()) return emptyList()
+        val separated = raw.replace("\\n", "\n").replace("\r\n", "\n")
+        return normalize(separated.split('\n'))
+    }
 }

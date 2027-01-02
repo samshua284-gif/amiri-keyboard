@@ -40,6 +40,29 @@ class ClipboardHistoryPolicyTest {
     }
 
     @Test
+    fun decodesLegacyEscapedNewlineEntriesInOriginalOrder() {
+        assertEquals(
+            listOf("first", "second", "third"),
+            ClipboardHistoryPolicy.decodeLegacy("first\\nsecond\\nthird")
+        )
+    }
+
+    @Test
+    fun decodesLegacyRealLineSeparatorsAndDropsEmptyEntries() {
+        assertEquals(
+            listOf("first", "second"),
+            ClipboardHistoryPolicy.decodeLegacy("first\n\nsecond\r\n")
+        )
+    }
+
+    @Test
+    fun preservesIntentionalTrailingWhitespaceInClipboardEntries() {
+        val entry = "text with spaces  \n"
+        assertEquals(listOf(entry), ClipboardHistoryPolicy.add(emptyList(), entry))
+        assertEquals(listOf(entry), ClipboardHistoryPolicy.decodeLegacy(entry))
+    }
+
+    @Test
     fun preservesEntriesAtTheMaximumSupportedLength() {
         val entry = "x".repeat(ClipboardHistoryPolicy.MAX_ENTRY_LENGTH)
         assertEquals(listOf(entry), ClipboardHistoryPolicy.add(emptyList(), entry))

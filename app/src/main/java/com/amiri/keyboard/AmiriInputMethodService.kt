@@ -235,8 +235,9 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         val manager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = manager.primaryClip ?: return
         if (clip.itemCount == 0) return
-        val value = clip.getItemAt(0).coerceToText(this)?.toString()?.trimEnd().orEmpty()
-        if (value.isNotBlank()) saveClipboardEntry(value)
+        // Preserve the clipboard payload exactly, including intentional trailing spaces/newlines.
+        val value = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
+        if (value.isNotBlank() && !sensitiveInput) saveClipboardEntry(value)
     }
 
     private fun clipboardEntries(): List<String> {
@@ -253,8 +254,8 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             }
             return ClipboardHistoryPolicy.normalize(decodedEntries)
         }
-        // Read older history entries and migrate them on the next save.
-        return ClipboardHistoryPolicy.normalize(raw.split("\\\\n"))
+        // Read older escaped-newline history and migrate it on the next save.
+        return ClipboardHistoryPolicy.decodeLegacy(raw)
     }
 
     private fun persistClipboardEntries(entries: List<String>) {

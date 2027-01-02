@@ -775,15 +775,11 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     }
 
     private fun deletePreviousCharacter(ic: InputConnection) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            // Delete one Unicode code point, not one UTF-16 code unit (which can split emoji).
-            ic.deleteSurroundingTextInCodePoints(1, 0)
-        } else {
-            // API 23 fallback: count the full surrogate pair before deleting.
-            val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
-            val units = UnicodeBackspacePolicy.utf16UnitsToDelete(before)
-            if (units > 0) ic.deleteSurroundingText(units, 0)
-        }
+        // Delete the complete grapheme cluster so emoji sequences and Arabic marks
+        // are not left partially visible. Use UTF-16 units consistently on all APIs.
+        val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+        val units = UnicodeBackspacePolicy.utf16UnitsToDelete(before)
+        if (units > 0) ic.deleteSurroundingText(units, 0)
     }
 
     private fun press(label: String, root: LinearLayout) {

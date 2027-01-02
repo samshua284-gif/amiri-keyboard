@@ -19,4 +19,33 @@ class UnicodeBackspacePolicyTest {
     fun returnsZeroWhenCursorHasNoPrecedingText() {
         assertEquals(0, UnicodeBackspacePolicy.utf16UnitsToDelete(""))
     }
+
+    @Test
+    fun deletesArabicLetterTogetherWithItsCombiningDiacritics() {
+        assertEquals("بَ".length, UnicodeBackspacePolicy.utf16UnitsToDelete("ا بَ"))
+        assertEquals("بّ".length, UnicodeBackspacePolicy.utf16UnitsToDelete("بّ"))
+    }
+
+    @Test
+    fun deletesEmojiWithSkinToneAndVariationSelectorAsOneCluster() {
+        assertEquals("👍🏽".length, UnicodeBackspacePolicy.utf16UnitsToDelete("x👍🏽"))
+        assertEquals("✈️".length, UnicodeBackspacePolicy.utf16UnitsToDelete("x✈️"))
+    }
+
+    @Test
+    fun deletesJoinedFamilyEmojiAsOneCluster() {
+        val family = "👨‍👩‍👧‍👦"
+        assertEquals(family.length, UnicodeBackspacePolicy.utf16UnitsToDelete("x$family"))
+    }
+
+    @Test
+    fun deletesFlagPairAndKeycapAsSingleClusters() {
+        assertEquals("🇴🇲".length, UnicodeBackspacePolicy.utf16UnitsToDelete("x🇴🇲"))
+        assertEquals("1️⃣".length, UnicodeBackspacePolicy.utf16UnitsToDelete("x1️⃣"))
+    }
+
+    @Test
+    fun deletesCarriageReturnAndLineFeedTogether() {
+        assertEquals(2, UnicodeBackspacePolicy.utf16UnitsToDelete("x\r\n"))
+    }
 }

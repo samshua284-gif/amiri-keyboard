@@ -16,6 +16,7 @@ import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.text.InputType
 import android.util.Base64
 import android.widget.Button
@@ -637,10 +638,22 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         row.addView(button, lp)
     }
 
+    private fun deletePreviousCharacter(ic: InputConnection) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            // Delete one Unicode code point, not one UTF-16 code unit (which can split emoji).
+            ic.deleteSurroundingTextInCodePoints(1, 0)
+        } else {
+            // API 23 fallback: count the full surrogate pair before deleting.
+            val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
+            val units = UnicodeBackspacePolicy.utf16UnitsToDelete(before)
+            if (units > 0) ic.deleteSurroundingText(units, 0)
+        }
+    }
+
     private fun press(label: String, root: LinearLayout) {
         val ic = currentInputConnection ?: return
         when (label) {
-            "⌫" -> { ic.deleteSurroundingText(1, 0); refreshSuggestions(root) }
+            "⌫" -> { deletePreviousCharacter(ic); refreshSuggestions(root) }
             "⇧" -> { shifted = !shifted; refreshKeyboard(root) }
             "↵" -> {
                 val action = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION)

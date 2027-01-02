@@ -30,7 +30,8 @@ internal object ClipboardHistoryPolicy {
      */
     fun decodeLegacy(raw: String): List<String> {
         if (raw.isEmpty()) return emptyList()
-        val separated = raw.replace("\\n", "\n").replace("\r\n", "\n")
-        return normalize(separated.split('\n'))
+        // The legacy delimiter is the literal backslash+n pair. Real newline
+        // characters belong to the copied text and must remain inside an entry.
+        return normalize(raw.split("\\\\n"))
     }
 }

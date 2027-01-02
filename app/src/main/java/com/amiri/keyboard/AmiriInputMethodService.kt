@@ -66,7 +66,11 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         .getBoolean("learning_enabled", true)
 
     private fun learnedWords(): Set<String> {
-        if (!learningEnabled()) return emptySet()
+        // Apply the same privacy/feature gate at the data-read boundary, not only
+        // in the UI caller, so stale or future call paths cannot expose learned text.
+        if (!LearningPolicy.canUseLearnedData(learningEnabled(), suggestionsEnabled(), sensitiveInput)) {
+            return emptySet()
+        }
         val key = if (english) "learned_english_words" else "learned_arabic_words"
         return getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
             .getStringSet(key, emptySet())?.toSet() ?: emptySet()

@@ -842,6 +842,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         val row = root.getChildAt(1) as? LinearLayout ?: return
         row.removeAllViews()
         val word = currentWord()
+        val contextSnapshot = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()
         val suggestions = if (sensitiveInput || !suggestionsEnabled()) emptyList() else if (word.isEmpty())
             run {
                 val context = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()

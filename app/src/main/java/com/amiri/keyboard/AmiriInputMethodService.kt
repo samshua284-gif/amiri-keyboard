@@ -20,6 +20,7 @@ import android.view.inputmethod.InputConnection
 import android.text.InputType
 import android.util.Base64
 import android.widget.Button
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
@@ -508,7 +509,16 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
             setPadding(dp(5), dp(4), dp(5), dp(4))
             background = rounded(special, 9)
         }
-        val popup = PopupWindow(strip, -2, dp(54), true).apply {
+        // Keep every alternate reachable on narrow screens and when the key is near an edge.
+        val scrollStrip = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            isFillViewport = true
+            clipToPadding = false
+            setBackgroundColor(Color.TRANSPARENT)
+            addView(strip)
+        }
+        val popupWidth = (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(180))
+        val popup = PopupWindow(scrollStrip, popupWidth, dp(54), true).apply {
             elevation = dp(8).toFloat()
             setBackgroundDrawable(rounded(special, 9))
         }
@@ -539,7 +549,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         }
         alternatesPopup = popup
         popup.setOnDismissListener { if (alternatesPopup === popup) alternatesPopup = null }
-        popup.showAsDropDown(anchor, 0, -dp(58), Gravity.TOP)
+        popup.showAsDropDown(anchor, 0, -dp(58), Gravity.CENTER_HORIZONTAL)
     }
 
     private fun arabicRows() = listOf(

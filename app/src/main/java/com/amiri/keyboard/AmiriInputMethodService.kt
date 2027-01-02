@@ -276,6 +276,9 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         dismissClipboardPopup()
         dismissAlternatesPopup()
         loadPreferences()
+        if (getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).getBoolean("hide_emoji", false)) {
+            emojiMode = false
+        }
         updateInputPrivacy(info)
         updateAutoCapitalization()
         keyboard?.let { refreshKeyboard(it) }
@@ -381,7 +384,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         addTool(toolbar, "→") { sendArrow(KeyEvent.KEYCODE_DPAD_RIGHT) }
         addTool(toolbar, "🌐") { english = !english; symbols = false; shifted = false; updateAutoCapitalization(); refreshKeyboard(root) }
         root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(38)))
-        addSuggestionRow(root)
+        if (!emojiMode) addSuggestionRow(root)
         if (emojiMode && !getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).getBoolean("hide_emoji", false)) {
             val categories = listOf(
                 "😀" to "😀 😃 😄 😁 😆 😅 😂 🤣 🥲 😊 😇 🙂 🙃 😉 😍 🥰 😘 😋 😛 😜 🤪 🤗 🤔 😴 😭 😢 😤 😡 🥳 😎 🤓 🤯 🥺 😷 🤢 🤮 👻 💀 🤖".split(" "),
@@ -406,7 +409,11 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                     text = category.first
                     textSize = 22f
                     gravity = Gravity.CENTER
-                    contentDescription = "فئة الرموز التعبيرية"
+                    contentDescription = "فئة الرموز التعبيرية: " + listOf(
+                        "الوجوه والمشاعر", "الأشخاص والإشارات", "الحيوانات والطبيعة",
+                        "الطعام والشراب", "السفر والأماكن", "الرياضة والأنشطة", "الرموز والأشياء"
+                    )[index]
+                    isSelected = index == emojiCategory
                     isFocusable = true
                     isClickable = true
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES

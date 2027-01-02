@@ -269,6 +269,35 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
         persistClipboardEntries(ClipboardHistoryPolicy.add(clipboardEntries(), value))
     }
 
+    private fun recentEmojis(): List<String> {
+        if (sensitiveInput) return emptyList()
+        val encoded = getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE)
+            .getString("recent_emojis_v1", "").orEmpty()
+        return encoded.split('\n').mapNotNull { value ->
+            if (value.isBlank()) null else try {
+                String(Base64.decode(value, Base64.NO_WRAP), Charsets.UTF_8)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }.distinct().take(20)
+    }
+
+    private fun rememberEmoji(emoji: String) {
+        if (sensitiveInput || emoji.isBlank()) return
+        val updated = (listOf(emoji) + recentEmojis()).distinct().take(20)
+        val encoded = updated.map {
+            Base64.encodeToString(it.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        }.joinToString("\\n")
+        getSharedPreferences("keyboard_settings", Context.MODE_PRIVATE).edit()
+            .putString("recent_emojis_v1", encoded).apply()
+    }
+
+    private fun insertEmoji(emoji: String) {
+        val connection = currentInputConnection ?: return
+        if (connection.commitText(emoji, 1) && !sensitiveInput) rememberEmoji(emoji)
+        keyboard?.let { refreshKeyboard(it) }
+    }
+
     override fun onCreateInputView(): View = buildKeyboard()
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
@@ -427,6 +456,44 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                 categoryBar.addView(tab, LinearLayout.LayoutParams(dp(46), dp(38)))
             }
             root.addView(categoryScroll, LinearLayout.LayoutParams(-1, dp(38)))
+            val recent = recentEmojis()
+            if (recent.isNotEmpty()) {
+                val recentRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                val recentTitle = TextView(this).apply {
+                    text = "الأخيرة"
+                    textSize = 12f
+                    gravity = Gravity.CENTER
+                    setTextColor(keyText)
+                    contentDescription = "الرموز التعبيرية المستخدمة مؤخراً"
+                }
+                recentRow.addView(recentTitle, LinearLayout.LayoutParams(dp(48), dp(42)))
+                val recentItems = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                recent.forEach { emoji ->
+                    val item = TextView(this).apply {
+                        text = emoji
+                        textSize = 23f
+                        gravity = Gravity.CENTER
+                        contentDescription = "إدراج رمز مستخدم مؤخراً " + emoji
+                        isFocusable = true
+                        isClickable = true
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                        setOnClickListener { insertEmoji(emoji) }
+                    }
+                    recentItems.addView(item, LinearLayout.LayoutParams(dp(40), dp(42)))
+                }
+                val recentScroll = HorizontalScrollView(this).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(recentItems)
+                }
+                recentRow.addView(recentScroll, LinearLayout.LayoutParams(0, dp(42), 1f))
+                root.addView(recentRow, LinearLayout.LayoutParams(-1, dp(42)))
+            }
             val emojiList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             categories.getOrNull(emojiCategory)?.second.orEmpty().chunked(8).forEach { group ->
                 val emojiRow = LinearLayout(this).apply {
@@ -442,7 +509,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                         isFocusable = true
                         isClickable = true
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                        setOnClickListener { currentInputConnection?.commitText(emoji, 1) }
+                        setOnClickListener { insertEmoji(emoji) }
                     }
                     emojiRow.addView(item, LinearLayout.LayoutParams(0, dp(44), 1f))
                 }

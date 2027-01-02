@@ -54,6 +54,14 @@ class UnicodeBackspacePolicyTest {
     }
 
     @Test
+    fun deletesZwjEmojiWithSkinToneModifiersAsOneCluster() {
+        val astronaut = "👩🏽‍🚀"
+        val family = "👨🏽‍👩🏻‍👧🏾‍👦"
+        assertEquals(astronaut.length, UnicodeBackspacePolicy.utf16UnitsToDelete("x$astronaut"))
+        assertEquals(family.length, UnicodeBackspacePolicy.utf16UnitsToDelete("x$family"))
+    }
+
+    @Test
     fun deletesFlagPairAndKeycapAsSingleClusters() {
         assertEquals("🇴🇲".length, UnicodeBackspacePolicy.utf16UnitsToDelete("x🇴🇲"))
         assertEquals("1️⃣".length, UnicodeBackspacePolicy.utf16UnitsToDelete("x1️⃣"))

@@ -59,15 +59,18 @@ internal object UnicodeBackspacePolicy {
             }
         }
 
-        // A ZWJ joins the preceding base (and its extenders) to this cluster.
+        // A ZWJ joins the preceding base and its trailing extenders to this cluster.
+        // Consume extenders before stepping over the base: in sequences such as
+        // woman + skin tone + ZWJ + rocket, those extenders sit immediately before
+        // the joiner and must not be mistaken for the base character.
         while (start > 0) {
             val (joiner, joinerStart) = codePointBefore(start)
             if (joiner != 0x200D) break
             start = joinerStart
+            consumeExtenders()
             if (start == 0) break
             val (_, baseStart) = codePointBefore(start)
             start = baseStart
-            consumeExtenders()
         }
 
         // CRLF is one grapheme cluster.

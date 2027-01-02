@@ -815,6 +815,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     private fun addSuggestionRow(root: LinearLayout) {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         val word = currentWord()
+        val contextSnapshot = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()
         val suggestions = if (sensitiveInput || !suggestionsEnabled()) emptyList() else if (word.isEmpty())
             run {
                 val context = currentInputConnection?.getTextBeforeCursor(100, 0)?.toString().orEmpty()
@@ -829,7 +830,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                 isFocusable = true
                 isClickable = true
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                setOnClickListener { chooseSuggestion(word, root) }
+                setOnClickListener { chooseSuggestion(word, root, contextSnapshot) }
             }
             row.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))
         }
@@ -855,16 +856,19 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
                 isFocusable = true
                 isClickable = true
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                setOnClickListener { chooseSuggestion(word, root) }
+                setOnClickListener { chooseSuggestion(word, root, contextSnapshot) }
             }
             row.addView(item, LinearLayout.LayoutParams(0, dp(34), 1f))
         }
     }
 
-    private fun chooseSuggestion(word: String, root: LinearLayout) {
-        // A suggestion view can outlive the editor field that created it; re-check privacy at click time.
+    private fun chooseSuggestion(word: String, root: LinearLayout, expectedContext: String) {
+        // A rendered suggestion is valid only for the exact editor text snapshot that produced it.
+        // This prevents a delayed/stale view from replacing a word in a newer input context.
         if (sensitiveInput || !suggestionsEnabled()) return
         val ic = currentInputConnection ?: return
+        val actualContext = ic.getTextBeforeCursor(100, 0)?.toString().orEmpty()
+        if (!SuggestionActivationPolicy.matches(expectedContext, actualContext)) return
         val old = currentWord()
         if (old.isNotEmpty()) ic.deleteSurroundingText(old.length, 0)
         ic.commitText(formatLatin(word) + " ", 1)

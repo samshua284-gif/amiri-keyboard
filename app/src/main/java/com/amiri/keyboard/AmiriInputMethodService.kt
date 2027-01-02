@@ -707,7 +707,7 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     private fun keyButton(label: String, isSpecial: Boolean): Button = Button(this).apply {
         text = label
         contentDescription = when (label) {
-            "⌫" -> "حذف الحرف"
+            "⌫" -> "حذف النص المحدد أو الحرف"
             "⇧" -> "تبديل الأحرف الكبيرة"
             "↵" -> "إدخال أو تنفيذ"
             "?123" -> "لوحة الأرقام والرموز"
@@ -775,6 +775,11 @@ class AmiriInputMethodService : InputMethodService(), ClipboardManager.OnPrimary
     }
 
     private fun deletePreviousCharacter(ic: InputConnection) {
+        // Backspace must remove a selected range before considering text before the cursor.
+        if (UnicodeBackspacePolicy.hasSelection(ic.getSelectedText(0))) {
+            ic.commitText("", 1)
+            return
+        }
         // Delete the complete grapheme cluster so emoji sequences and Arabic marks
         // are not left partially visible. Use UTF-16 units consistently on all APIs.
         val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()

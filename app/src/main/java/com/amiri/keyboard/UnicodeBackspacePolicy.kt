@@ -6,6 +6,8 @@ package com.amiri.keyboard
  * emoji tag characters, and ZWJ-linked emoji sequences.
  */
 internal object UnicodeBackspacePolicy {
+    fun hasSelection(selectedText: CharSequence?): Boolean = !selectedText.isNullOrEmpty()
+
     fun utf16UnitsToDelete(beforeCursor: String): Int {
         if (beforeCursor.isEmpty()) return 0
 
@@ -34,7 +36,6 @@ internal object UnicodeBackspacePolicy {
             }
         }
 
-        // First consume marks/selectors/modifiers attached to the final base.
         consumeExtenders()
         if (start == 0) return beforeCursor.length
 

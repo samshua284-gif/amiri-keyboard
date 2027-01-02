@@ -42,10 +42,21 @@ internal object UnicodeBackspacePolicy {
         val (last, lastStart) = codePointBefore(start)
         start = lastStart
 
-        // Regional indicators pair from the beginning of each consecutive run.
-        if (last in 0x1F1E6..0x1F1FF && start > 0) {
-            val (previous, previousStart) = codePointBefore(start)
-            if (previous in 0x1F1E6..0x1F1FF) start = previousStart
+        // Regional indicators pair from the start of each consecutive run.
+        // An odd run leaves its final indicator as a standalone cluster.
+        if (last in 0x1F1E6..0x1F1FF) {
+            var count = 1
+            var cursor = start
+            while (cursor > 0) {
+                val (previous, previousStart) = codePointBefore(cursor)
+                if (previous !in 0x1F1E6..0x1F1FF) break
+                count++
+                cursor = previousStart
+            }
+            if (count % 2 == 0 && start > 0) {
+                val (_, previousStart) = codePointBefore(start)
+                start = previousStart
+            }
         }
 
         // A ZWJ joins the preceding base (and its extenders) to this cluster.

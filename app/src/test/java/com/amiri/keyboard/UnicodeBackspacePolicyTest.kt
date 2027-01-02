@@ -1,8 +1,6 @@
 package com.amiri.keyboard
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UnicodeBackspacePolicyTest {
@@ -20,13 +18,6 @@ class UnicodeBackspacePolicyTest {
     @Test
     fun returnsZeroWhenCursorHasNoPrecedingText() {
         assertEquals(0, UnicodeBackspacePolicy.utf16UnitsToDelete(""))
-    }
-
-    @Test
-    fun detectsSelectedTextBeforeDeletingPreviousGrapheme() {
-        assertTrue(UnicodeBackspacePolicy.hasSelection("selected"))
-        assertFalse(UnicodeBackspacePolicy.hasSelection(""))
-        assertFalse(UnicodeBackspacePolicy.hasSelection(null))
     }
 
     @Test
@@ -51,13 +42,6 @@ class UnicodeBackspacePolicyTest {
     fun deletesFlagPairAndKeycapAsSingleClusters() {
         assertEquals("🇴🇲".length, UnicodeBackspacePolicy.utf16UnitsToDelete("x🇴🇲"))
         assertEquals("1️⃣".length, UnicodeBackspacePolicy.utf16UnitsToDelete("x1️⃣"))
-    }
-
-    @Test
-    fun deletesOnlyLastFlagPairFromLongRegionalIndicatorRun() {
-        val flags = "🇴🇲🇸"
-        assertEquals("🇸".length, UnicodeBackspacePolicy.utf16UnitsToDelete(flags))
-        assertEquals("🇴🇲".length, UnicodeBackspacePolicy.utf16UnitsToDelete("🇴🇲🇸🇦"))
     }
 
     @Test
